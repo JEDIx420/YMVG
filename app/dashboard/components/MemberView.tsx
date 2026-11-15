@@ -2,9 +2,11 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { updateProfile } from "@/app/actions/profiles";
 import { Profile } from "@/types/database.types";
+import ProfilePhotoPrompt from "@/components/dashboard/ProfilePhotoPrompt";
 import { 
   User, 
   Phone, 
@@ -98,6 +100,9 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
         </Link>
       </div>
 
+      {/* First-login Profile Photo Prompt */}
+      <ProfilePhotoPrompt profile={profile} />
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {/* Profile Card (1/3 width) */}
         <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-6 flex flex-col justify-between">
@@ -172,13 +177,26 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-slate-100 rounded-lg text-slate-500 shrink-0">
-                    <User className="w-4 h-4" />
+                <div className="flex items-center gap-3.5 pb-3 border-b border-slate-100">
+                  <div className="relative w-12 h-12 rounded-2xl overflow-hidden bg-gradient-to-br from-red-500 to-amber-500 text-white flex items-center justify-center font-bold text-base shrink-0 shadow-sm">
+                    {profile.avatar_url ? (
+                      <Image
+                        src={profile.avatar_url}
+                        alt={profile.full_name || "Profile Photo"}
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      (profile.full_name || "?").charAt(0).toUpperCase()
+                    )}
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Full Name</p>
                     <p className="text-slate-900 font-bold text-sm truncate mt-1">{profile.full_name}</p>
+                    <Link href="/dashboard/profile" className="text-[11px] text-red-600 font-semibold hover:underline mt-0.5 block">
+                      {profile.avatar_url ? "Change Photo" : "+ Upload Photo"}
+                    </Link>
                   </div>
                 </div>
                 {!profile.club_id && (

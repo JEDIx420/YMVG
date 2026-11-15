@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Business, Profile } from "@/types/database.types";
+import ProfilePhotoPrompt from "@/components/dashboard/ProfilePhotoPrompt";
 import { 
   Briefcase, 
   Plus, 
@@ -79,6 +80,9 @@ export default function BusinessOwnerView({ profile, businesses, analyticsEvents
           <span>Add New Business</span>
         </Link>
       </div>
+
+      {/* First-login Profile Photo Prompt */}
+      <ProfilePhotoPrompt profile={profile} />
 
       {/* Global Performance Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">

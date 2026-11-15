@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
-import { updatePersonalProfile } from "@/app/actions/profiles";
+import { updatePersonalProfile, updateProfileAvatar } from "@/app/actions/profiles";
 import { setMyInitialClub } from "@/app/actions/registrationRequests";
 import ClubCombobox from "@/components/forms/ClubCombobox";
+import AvatarUploadModal from "@/components/dashboard/AvatarUploadModal";
 import { 
   Loader2, 
   User, 
@@ -23,7 +25,9 @@ import {
   Home,
   Briefcase,
   GraduationCap,
-  ArrowRight
+  ArrowRight,
+  Camera,
+  Trash2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Profile, SwirClub } from "@/types/database.types";
@@ -60,6 +64,26 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
   const [status, setStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [clubId, setClubId] = useState(profile.club_id || "");
   const [clubSaving, setClubSaving] = useState(false);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
+
+  const handleRemoveAvatar = async () => {
+    if (!confirm("Are you sure you want to remove your profile photo?")) return;
+    setIsRemovingAvatar(true);
+    try {
+      const res = await updateProfileAvatar(null);
+      if (res.success) {
+        setStatus({ type: "success", message: "Profile photo removed." });
+        router.refresh();
+      } else {
+        setStatus({ type: "error", message: res.error || "Failed to remove photo." });
+      }
+    } catch {
+      setStatus({ type: "error", message: "An unexpected error occurred." });
+    } finally {
+      setIsRemovingAvatar(false);
+    }
+  };
 
   const {
     register,
@@ -137,6 +161,70 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
       </AnimatePresence>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+        {/* Profile Photo Card */}
+        <div className="bg-white border border-slate-200/80 shadow-sm rounded-3xl p-6 md:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="flex items-center gap-5">
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full ring-4 ring-slate-100 shadow-md overflow-hidden bg-slate-100 flex items-center justify-center shrink-0">
+                {profile.avatar_url ? (
+                  <Image
+                    src={profile.avatar_url}
+                    alt={profile.full_name || "Profile Photo"}
+                    fill
+                    className="object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-red-500 to-amber-500 flex items-center justify-center text-white text-2xl sm:text-3xl font-black uppercase">
+                    {(profile.full_name || "?").charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <span className="text-[10px] font-black text-red-600 uppercase tracking-wider block">
+                  Profile Picture
+                </span>
+                <h4 className="text-base sm:text-lg font-black text-blue-950">
+                  {profile.avatar_url ? "Your Profile Photo" : "No Photo Uploaded"}
+                </h4>
+                <p className="text-xs text-slate-500 max-w-sm">
+                  {profile.avatar_url 
+                    ? "Visible across the SWIR directory and your member profile." 
+                    : "Add a photo so fellow members and patrons can recognize you."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 sm:self-center">
+              <button
+                type="button"
+                onClick={() => setIsAvatarModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-950 hover:bg-black text-white rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                <span>{profile.avatar_url ? "Change Photo" : "Upload Photo"}</span>
+              </button>
+
+              {profile.avatar_url && (
+                <button
+                  type="button"
+                  onClick={handleRemoveAvatar}
+                  disabled={isRemovingAvatar}
+                  className="p-2.5 bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                  title="Remove Profile Photo"
+                >
+                  {isRemovingAvatar ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-4 h-4" />
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Core Identity Card (Read-only section) */}
         <div className="bg-slate-50 border border-slate-200/60 rounded-3xl p-6 md:p-8 space-y-6">
           <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest block border-b border-slate-200/50 pb-3">
@@ -433,6 +521,13 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
           </div>
         )}
       </div>
+
+      <AvatarUploadModal
+        isOpen={isAvatarModalOpen}
+        onClose={() => setIsAvatarModalOpen(false)}
+        currentAvatarUrl={profile.avatar_url}
+        userName={profile.full_name}
+      />
     </div>
   );
 }

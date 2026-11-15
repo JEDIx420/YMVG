@@ -15,6 +15,7 @@ interface ProfileItem {
   club: string | null;
   app_role: string;
   created_at: string;
+  avatar_url?: string | null;
 }
 
 interface BusinessLink {

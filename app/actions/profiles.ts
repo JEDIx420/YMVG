@@ -31,6 +31,7 @@ export type Profile = {
   country?: string | null;
   education?: string | null;
   job_title?: string | null;
+  avatar_url?: string | null;
   account_approved_at?: string | null;
 };
 
@@ -233,3 +234,41 @@ export async function assignUserRole(rawPayload: unknown): Promise<{ success: bo
     }
   }, { success: false, error: "Authentication failed." });
 }
+
+const avatarUpdateSchema = z.object({
+  avatar_url: z.string().url("Invalid avatar image URL").nullable(),
+});
+
+/**
+ * Updates the user's profile avatar photo URL.
+ */
+export async function updateProfileAvatar(avatarUrl: string | null): Promise<{ success: boolean; error?: string }> {
+  return withAuthAction(async (supabase, user) => {
+    try {
+      const validated = avatarUpdateSchema.parse({ avatar_url: avatarUrl });
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          avatar_url: validated.avatar_url,
+        })
+        .eq("user_id", user.id);
+
+      if (error) {
+        console.error("Database error updating avatar:", error);
+        return { success: false, error: "Failed to update profile image." };
+      }
+
+      revalidatePath("/dashboard");
+      revalidatePath("/dashboard/profile");
+      return { success: true };
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return { success: false, error: err.issues[0].message };
+      }
+      const errMsg = err instanceof Error ? err.message : "An unexpected error occurred.";
+      return { success: false, error: errMsg };
+    }
+  }, { success: false, error: "Authentication failed. Please log in again." });
+}
+

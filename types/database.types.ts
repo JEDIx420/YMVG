@@ -83,6 +83,7 @@ export interface Profile {
   country?: string | null;
   education?: string | null;
   job_title?: string | null;
+  avatar_url?: string | null;
   account_approved_at?: string | null;
 }
 

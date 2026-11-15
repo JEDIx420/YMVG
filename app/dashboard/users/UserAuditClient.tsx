@@ -14,6 +14,7 @@ import {
   UserCheck
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface ProfileItem {
@@ -25,6 +26,7 @@ interface ProfileItem {
   club: string | null;
   app_role: string;
   created_at: string;
+  avatar_url?: string | null;
 }
 
 interface BusinessLink {
@@ -129,9 +131,19 @@ export default function UserAuditClient({
                     >
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-900 to-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 group-hover:scale-105 transition-transform">
-                            {(p.full_name || "?").charAt(0)}
-                          </div>
+                          {p.avatar_url ? (
+                            <Image
+                              src={p.avatar_url}
+                              alt={p.full_name || "Profile"}
+                              width={36}
+                              height={36}
+                              className="w-9 h-9 rounded-xl object-cover shrink-0 group-hover:scale-105 transition-transform"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-900 to-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 group-hover:scale-105 transition-transform">
+                              {(p.full_name || "?").charAt(0)}
+                            </div>
+                          )}
                           <div>
                             <p className="text-slate-900 font-bold leading-none group-hover:text-blue-600 transition-colors">
                               {p.full_name || "Nexus User"}
@@ -224,9 +236,19 @@ export default function UserAuditClient({
                 
                 {/* Meta Summary Profile Avatar */}
                 <div className="flex flex-col items-center text-center space-y-3 pb-6 border-b border-slate-100">
-                  <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-900 to-slate-900 text-white flex items-center justify-center font-black text-3xl uppercase shadow-md shadow-blue-950/15">
-                    {(selectedProfile.full_name || "?").charAt(0)}
-                  </div>
+                  {selectedProfile.avatar_url ? (
+                    <Image
+                      src={selectedProfile.avatar_url}
+                      alt={selectedProfile.full_name || "Profile"}
+                      width={80}
+                      height={80}
+                      className="w-20 h-20 rounded-3xl object-cover shadow-md shadow-blue-950/15"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-900 to-slate-900 text-white flex items-center justify-center font-black text-3xl uppercase shadow-md shadow-blue-950/15">
+                      {(selectedProfile.full_name || "?").charAt(0)}
+                    </div>
+                  )}
                   <div>
                     <h2 className="text-2xl font-black text-blue-950 leading-tight">
                       {selectedProfile.full_name || "Nexus User"}

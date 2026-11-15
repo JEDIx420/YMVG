@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Profile } from "@/types/database.types";
+import ProfilePhotoPrompt from "@/components/dashboard/ProfilePhotoPrompt";
 import { 
   Users, 
   Briefcase, 
@@ -126,6 +127,9 @@ export default function AdminView({
           </Link>
         </div>
       </div>
+
+      {/* First-login Profile Photo Prompt */}
+      <ProfilePhotoPrompt profile={profile} />
 
       {/* Directory Metrics Counters Grid (Clickable to audit lists) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">

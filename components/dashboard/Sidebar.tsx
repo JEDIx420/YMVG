@@ -230,8 +230,18 @@ export default function Sidebar({ profile }: SidebarProps) {
 
           {/* User Identity Info Card */}
           <div className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-200/80 mb-4 shadow-sm">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shrink-0 uppercase shadow-sm">
-              {(profile.full_name || "?").charAt(0).toUpperCase()}
+            <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-gradient-to-br from-red-500 to-amber-500 text-white flex items-center justify-center font-bold text-sm shrink-0 uppercase shadow-sm">
+              {profile.avatar_url ? (
+                <Image
+                  src={profile.avatar_url}
+                  alt={profile.full_name || "Profile Photo"}
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
+              ) : (
+                (profile.full_name || "?").charAt(0).toUpperCase()
+              )}
             </div>
             <div className="min-w-0">
               <h4 className="font-bold text-sm truncate text-slate-900 leading-tight">

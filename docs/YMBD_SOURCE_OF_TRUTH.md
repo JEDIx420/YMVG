@@ -248,6 +248,8 @@ All rows below are repository migrations intended for manual SQL Editor executio
 | `023` | Lock profile insert/delete and protected-column privileges | Production unknown | Verify with manual script `05` |
 | `024` | Reviewer profile linking, candidate search RPC, role preservation | Production unknown | Verify with manual script `06` |
 | `025` | Fix ambiguous column reference in `create_my_business` and `CURRENT_ROLE` collision in `promote_to_business_owner` | Applied | Verified with E2E test |
+| `026` | Add Karungal Royal club and support nullable club iMIS ID | Applied | Verified in database |
+| `027` | Add profile `avatar_url`, column update grant, and provision `avatars` storage bucket | Applied | Verified with upload policies |
 
 Never infer production state from file presence. Use `supabase_migrations.schema_migrations` and the manual verification scripts.
 
