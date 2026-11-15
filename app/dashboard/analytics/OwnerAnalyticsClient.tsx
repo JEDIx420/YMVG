@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { BarChart3, Award, Users, Share2, TrendingUp } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
+import ChartTooltip from "@/components/dashboard/ChartTooltip";
 
 interface OwnerAnalyticsClientProps {
   businesses: { id: string; brand_name: string }[];
@@ -105,14 +106,8 @@ export default function OwnerAnalyticsClient({ businesses, events }: OwnerAnalyt
               <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
               <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
               <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: "#ffffff", 
-                  border: "1px solid #e2e8f0", 
-                  borderRadius: "12px", 
-                  fontSize: "12px",
-                  fontWeight: "bold",
-                  color: "#0f172a" 
-                }} 
+                content={<ChartTooltip />} 
+                cursor={{ stroke: "#94a3b8", strokeWidth: 1, strokeDasharray: "4 4" }} 
               />
               <Area type="monotone" dataKey="Views" stroke="#1e3a8a" strokeWidth={2} fillOpacity={1} fill="url(#colorViews)" />
               <Area type="monotone" dataKey="Referrals" stroke="#dc2626" strokeWidth={2} fillOpacity={1} fill="url(#colorReferrals)" />

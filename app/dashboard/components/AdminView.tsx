@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Profile } from "@/types/database.types";
 import ProfilePhotoPrompt from "@/components/dashboard/ProfilePhotoPrompt";
+import ChartTooltip from "@/components/dashboard/ChartTooltip";
 import { 
   Users, 
   Briefcase, 
@@ -195,14 +196,16 @@ export default function AdminView({
             </p>
           </div>
           
-          <div className="flex gap-4 text-xs font-bold text-slate-500 shrink-0">
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-blue-900"></span>
-              <span>Views ({chartData.reduce((sum, d) => sum + d.views, 0)})</span>
+          <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50/80 border border-blue-100 rounded-full text-blue-950">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-900 shadow-sm"></span>
+              <span className="font-semibold text-slate-600">Views</span>
+              <span className="font-mono font-black text-blue-950">({chartData.reduce((sum, d) => sum + d.views, 0)})</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-red-600"></span>
-              <span>Referrals ({chartData.reduce((sum, d) => sum + d.referrals, 0)})</span>
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-red-50/80 border border-red-100 rounded-full text-red-950">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-600 shadow-sm"></span>
+              <span className="font-semibold text-slate-600">Referrals</span>
+              <span className="font-mono font-black text-red-700">({chartData.reduce((sum, d) => sum + d.referrals, 0)})</span>
             </div>
           </div>
         </div>
@@ -224,9 +227,8 @@ export default function AdminView({
               <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} />
               <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
               <Tooltip 
-                contentStyle={{ backgroundColor: "#1e293b", borderRadius: "16px", border: "none" }}
-                labelStyle={{ color: "#f8fafc", fontWeight: "bold", fontSize: "11px" }}
-                itemStyle={{ fontSize: "11px", padding: "2px 0" }}
+                content={<ChartTooltip />} 
+                cursor={{ stroke: "#94a3b8", strokeWidth: 1, strokeDasharray: "4 4" }} 
               />
               <Area 
                 type="monotone" 

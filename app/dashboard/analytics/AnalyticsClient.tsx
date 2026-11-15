@@ -15,6 +15,7 @@ import {
   Legend 
 } from "recharts";
 import { motion } from "framer-motion";
+import ChartTooltip from "@/components/dashboard/ChartTooltip";
 import { 
   Users, 
   Building2, 
@@ -335,9 +336,8 @@ export default function AnalyticsClient({
                 <XAxis dataKey="date" stroke="#94a3b8" fontSize={10} tickLine={false} />
                 <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
                 <Tooltip 
-                  contentStyle={{ backgroundColor: "#1e293b", borderRadius: "16px", border: "none" }}
-                  labelStyle={{ color: "#f8fafc", fontWeight: "bold", fontSize: "11px" }}
-                  itemStyle={{ fontSize: "11px", padding: "2px 0" }}
+                  content={<ChartTooltip />} 
+                  cursor={{ stroke: "#94a3b8", strokeWidth: 1, strokeDasharray: "4 4" }} 
                 />
                 <Area type="monotone" dataKey="referrals" name="Referrals" stroke="#1e3a8a" strokeWidth={2.5} fillOpacity={1} fill="url(#colorReferrals)" />
                 <Area type="monotone" dataKey="campaigns" name="Ad Campaigns" stroke="#dc2626" strokeWidth={2.5} fillOpacity={1} fill="url(#colorCampaigns)" />
@@ -382,8 +382,7 @@ export default function AnalyticsClient({
                         ))}
                       </Pie>
                       <Tooltip 
-                        contentStyle={{ backgroundColor: "#1e293b", borderRadius: "12px", border: "none", color: "#fff" }}
-                        itemStyle={{ fontSize: "11px" }}
+                        content={<ChartTooltip />} 
                       />
                     </PieChart>
                   </ResponsiveContainer>
