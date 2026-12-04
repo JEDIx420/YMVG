@@ -1,11 +1,10 @@
 "use server";
 
-import { getResendClient, getEmailSenderConfig } from "@/lib/email/resend";
+import { sendOrQueueEmail, getEmailSenderConfig } from "@/lib/email/resend";
 
 export async function sendAccessRequest(formData: FormData): Promise<{ success: boolean; error?: string }> {
   try {
-    const resend = getResendClient();
-    const { from, replyTo, adminEmail } = getEmailSenderConfig();
+    const { replyTo, adminEmail } = getEmailSenderConfig();
     
     const name = formData.get("name") as string;
     const phone = formData.get("phone") as string;
@@ -16,8 +15,7 @@ export async function sendAccessRequest(formData: FormData): Promise<{ success: 
       return { success: false, error: "Please provide all required fields." };
     }
 
-    const { error } = await resend.emails.send({
-      from,
+    const emailRes = await sendOrQueueEmail({
       to: adminEmail,
       replyTo: email || replyTo,
       subject: "New Y's Men Enrollment Application",
@@ -31,10 +29,11 @@ export async function sendAccessRequest(formData: FormData): Promise<{ success: 
           <li><strong>Location/Address:</strong> ${location}</li>
         </ul>
       `,
+      emailType: "access_request",
     });
 
-    if (error) {
-      console.error("Resend Error:", error);
+    if (!emailRes.success) {
+      console.error("Resend Error:", emailRes.error);
       return { success: false, error: "Failed to send the request via email service." };
     }
 

@@ -16,11 +16,11 @@ const worker = {
   ) {
     const cronSecret = env.CRON_SECRET;
     if (!cronSecret) {
-      console.error("CRON_SECRET is not set; skipping scheduled newsletter.");
+      console.error("CRON_SECRET is not set; skipping email queue drain.");
       return;
     }
 
-    const req = new Request("https://ysmenswir-v.com/api/cron/newsletter", {
+    const req = new Request("https://ysmenswir-v.com/api/cron/drain-email-queue", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${cronSecret}`,
@@ -30,7 +30,7 @@ const worker = {
     ctx.waitUntil(
       openNextWorker.fetch(req, env, ctx).then(async (res: Response) => {
         const text = await res.text();
-        console.log("Scheduled newsletter result:", res.status, text);
+        console.log("Email queue drain result:", res.status, text);
       })
     );
   },

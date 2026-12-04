@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { render } from "@react-email/render";
 import { createClient } from "@/utils/supabase/server";
-import { getResendClient, getEmailSenderConfig } from "@/lib/email/resend";
+import { sendOrQueueEmail } from "@/lib/email/resend";
 import { WelcomeApprovedEmail } from "@/components/emails/WelcomeApprovedEmail";
 import {
   registrationRequestSchema,
@@ -94,8 +94,6 @@ export async function reviewRegistrationRequest(rawPayload: unknown): Promise<Re
       if (reqRow?.email) {
         const clubRel = reqRow.swir_clubs as { canonical_name?: string } | { canonical_name?: string }[] | null;
         const clubName = Array.isArray(clubRel) ? clubRel[0]?.canonical_name : clubRel?.canonical_name;
-        const resend = getResendClient();
-        const { from, replyTo } = getEmailSenderConfig();
         const html = await render(
           React.createElement(WelcomeApprovedEmail, {
             fullName: reqRow.full_name || "Member",
@@ -104,15 +102,14 @@ export async function reviewRegistrationRequest(rawPayload: unknown): Promise<Re
           })
         );
 
-        const { error: emailErr } = await resend.emails.send({
-          from,
-          to: [reqRow.email],
-          replyTo,
+        const emailRes = await sendOrQueueEmail({
+          to: reqRow.email,
           subject: "Welcome to Victory Web — Your Y's Men SWIR Account is Approved!",
           html,
+          emailType: "welcome_approved",
         });
-        if (emailErr) {
-          console.error("Welcome email send failed:", emailErr);
+        if (!emailRes.success) {
+          console.error("Welcome email send/queue failed:", emailRes.error);
         }
       }
     } catch (emailException) {

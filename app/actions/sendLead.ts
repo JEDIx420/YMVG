@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { getResendClient, getEmailSenderConfig } from "@/lib/email/resend";
+import { sendOrQueueEmail, getEmailSenderConfig } from "@/lib/email/resend";
 import { LeadEmail } from "@/components/emails/LeadEmail";
 import { render } from "@react-email/render";
 import React from "react";
@@ -91,29 +91,23 @@ export async function sendLead(formData: z.infer<typeof leadSchema>) {
       businessName: business.brand_name || "your business",
     }));
 
-    // 6. Dispatch email via Resend
-    try {
-      const resend = getResendClient();
-      const { from, replyTo, adminEmail } = getEmailSenderConfig();
-      const { error: emailError } = await resend.emails.send({
-        from,
-        to: [targetEmail],
-        replyTo: validatedData.email || replyTo,
-        bcc: [adminEmail],
-        subject: `New Lead: ${validatedData.name} regarding ${business.brand_name}`,
-        html: htmlContent,
-      });
+    // 6. Dispatch email via Resend (or queue for next-day UTC reset if daily limit hit)
+    const { replyTo, adminEmail } = getEmailSenderConfig();
+    const emailRes = await sendOrQueueEmail({
+      to: targetEmail,
+      replyTo: validatedData.email || replyTo,
+      bcc: adminEmail,
+      subject: `New Lead: ${validatedData.name} regarding ${business.brand_name}`,
+      html: htmlContent,
+      emailType: "lead",
+    });
 
-      if (emailError) {
-        console.error("RESEND_ERROR:", emailError);
-        return { success: false, error: "Failed to send email. Please try again later." };
-      }
-
-      return { success: true };
-    } catch (sendErr) {
-      console.error("RESEND_ERROR:", sendErr);
+    if (!emailRes.success) {
+      console.error("RESEND_ERROR:", emailRes.error);
       return { success: false, error: "Failed to send email. Please try again later." };
     }
+
+    return { success: true };
   } catch (err) {
     if (err instanceof z.ZodError) {
       return { success: false, error: err.issues[0].message };
