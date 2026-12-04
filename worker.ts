@@ -1,5 +1,11 @@
 // @ts-ignore - generated at build time by opennextjs-cloudflare
-import openNextWorker from "./.open-next/worker.js";
+import openNextWorker, {
+  DOQueueHandler,
+  DOShardedTagCache,
+  BucketCachePurge,
+} from "./.open-next/worker.js";
+
+export { DOQueueHandler, DOShardedTagCache, BucketCachePurge };
 
 interface Env {
   CRON_SECRET?: string;
