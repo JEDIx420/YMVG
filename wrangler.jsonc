@@ -21,5 +21,15 @@
     "crons": [
       "5 0 * * *"
     ]
-  }
+  },
+  "routes": [
+    {
+      "pattern": "ysmenswir-v.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.ysmenswir-v.com",
+      "custom_domain": true
+    }
+  ]
 }
