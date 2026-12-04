@@ -1,8 +1,12 @@
 "use server";
 
+import * as React from "react";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { render } from "@react-email/render";
 import { createClient } from "@/utils/supabase/server";
+import { getResendClient, getEmailSenderConfig } from "@/lib/email/resend";
+import { WelcomeApprovedEmail } from "@/components/emails/WelcomeApprovedEmail";
 import {
   registrationRequestSchema,
   registrationReviewSchema,
@@ -76,6 +80,44 @@ export async function reviewRegistrationRequest(rawPayload: unknown): Promise<Re
   if (error) {
     console.error("Registration review failed:", error);
     return { success: false, error: "The registration request could not be reviewed." };
+  }
+
+  // Send welcome & login-guide email when an applicant is approved
+  if (parsed.data.requested_action === "approve") {
+    try {
+      const { data: reqRow } = await supabase
+        .from("registration_requests")
+        .select("full_name, email, swir_clubs(club_name)")
+        .eq("id", parsed.data.request_id)
+        .single();
+
+      if (reqRow?.email) {
+        const clubRel = reqRow.swir_clubs as { club_name?: string } | { club_name?: string }[] | null;
+        const clubName = Array.isArray(clubRel) ? clubRel[0]?.club_name : clubRel?.club_name;
+        const resend = getResendClient();
+        const { from, replyTo } = getEmailSenderConfig();
+        const html = await render(
+          React.createElement(WelcomeApprovedEmail, {
+            fullName: reqRow.full_name || "Member",
+            email: reqRow.email,
+            clubName: clubName || null,
+          })
+        );
+
+        const { error: emailErr } = await resend.emails.send({
+          from,
+          to: [reqRow.email],
+          replyTo,
+          subject: "Welcome to Victory Web — Your Y's Men SWIR Account is Approved!",
+          html,
+        });
+        if (emailErr) {
+          console.error("Welcome email send failed:", emailErr);
+        }
+      }
+    } catch (emailException) {
+      console.error("Welcome email dispatch error:", emailException);
+    }
   }
 
   revalidatePath("/dashboard/users");

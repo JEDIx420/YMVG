@@ -1,10 +1,11 @@
 "use server";
 
-import { Resend } from "resend";
+import { getResendClient, getEmailSenderConfig } from "@/lib/email/resend";
 
 export async function sendAccessRequest(formData: FormData): Promise<{ success: boolean; error?: string }> {
   try {
-    const resend = new Resend(process.env.RESEND_API_KEY);
+    const resend = getResendClient();
+    const { from, replyTo, adminEmail } = getEmailSenderConfig();
     
     const name = formData.get("name") as string;
     const phone = formData.get("phone") as string;
@@ -15,11 +16,10 @@ export async function sendAccessRequest(formData: FormData): Promise<{ success: 
       return { success: false, error: "Please provide all required fields." };
     }
 
-    const sender = process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev";
-
     const { error } = await resend.emails.send({
-      from: `Y's Men's International Directory <${sender}>`,
-      to: "jayanand.jayakumar@gmail.com",
+      from,
+      to: adminEmail,
+      replyTo: email || replyTo,
       subject: "New Y's Men Enrollment Application",
       html: `
         <h2>New Y's Men Application</h2>

@@ -1,14 +1,11 @@
 "use server";
 
-import { Resend } from "resend";
 import { z } from "zod";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { getResendClient, getEmailSenderConfig } from "@/lib/email/resend";
 import { LeadEmail } from "@/components/emails/LeadEmail";
 import { render } from "@react-email/render";
 import React from "react";
-
-// Initialize Resend with API Key from environment
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 const leadSchema = z.object({
   name: z.string().min(2, "Name is required").max(100, "Name must be under 100 characters"),
@@ -96,10 +93,13 @@ export async function sendLead(formData: z.infer<typeof leadSchema>) {
 
     // 6. Dispatch email via Resend
     try {
+      const resend = getResendClient();
+      const { from, replyTo, adminEmail } = getEmailSenderConfig();
       const { error: emailError } = await resend.emails.send({
-        from: "Y's Men's International Directory <leads@ymidirectory.com>",
+        from,
         to: [targetEmail],
-        bcc: ['jayanand.jayakumar@gmail.com'],
+        replyTo: validatedData.email || replyTo,
+        bcc: [adminEmail],
         subject: `New Lead: ${validatedData.name} regarding ${business.brand_name}`,
         html: htmlContent,
       });

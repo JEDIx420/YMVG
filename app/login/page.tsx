@@ -2,14 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, ExternalLink, Loader2, ShieldCheck, UserPlus } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 
 const YSMEN_ENROLL_URL = process.env.NEXT_PUBLIC_YSMEN_ENROLL_URL || "https://www.ysmen.org/join-us/";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [oauthLoading, setOauthLoading] = useState(false);
   const [magicLinkLoading, setMagicLinkLoading] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -47,11 +52,45 @@ export default function LoginPage() {
 
     if (signInError) {
       console.error("Magic-link sign-in failed:", signInError);
-      setError("A secure login link could not be sent. Confirm your approved email and try again.");
+      setError("A secure login code could not be sent. Confirm your approved email and try again.");
     } else {
-      setMessage("Check your email for the secure login link.");
+      setOtpSent(true);
+      setMessage("Check your email for the 6-digit verification code (or click the login link).");
     }
     setMagicLinkLoading(false);
+  };
+
+  const handleVerifyOtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    const cleanToken = otpCode.trim();
+    if (!normalizedEmail || cleanToken.length < 6) return;
+
+    setVerifyingOtp(true);
+    setError(null);
+
+    const { error: verifyError } = await supabase.auth.verifyOtp({
+      email: normalizedEmail,
+      token: cleanToken,
+      type: "email",
+    });
+
+    if (verifyError) {
+      console.error("OTP verification failed:", verifyError);
+      setError("Invalid or expired verification code. Please try again.");
+      setVerifyingOtp(false);
+      return;
+    }
+
+    const { data: accessApproved, error: activationError } = await supabase.rpc("activate_approved_member");
+    if (!activationError && accessApproved === true) {
+      router.push("/dashboard");
+      router.refresh();
+      return;
+    }
+
+    await supabase.auth.signOut();
+    router.push("/access-not-approved");
   };
 
   return (
@@ -96,28 +135,65 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleMagicLinkLogin} className="space-y-4">
-            <div>
-              <label htmlFor="login-email" className="mb-2 block text-sm font-bold text-blue-950">Email address</label>
-              <input
-                id="login-email"
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="name@example.com"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={magicLinkLoading || !email.trim()}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/15 transition hover:bg-blue-700 disabled:opacity-50"
-            >
-              {magicLinkLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Send secure login link
-            </button>
-          </form>
+          {!otpSent ? (
+            <form onSubmit={handleMagicLinkLogin} className="space-y-4">
+              <div>
+                <label htmlFor="login-email" className="mb-2 block text-sm font-bold text-blue-950">Email address</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={magicLinkLoading || !email.trim()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/15 transition hover:bg-blue-700 disabled:opacity-50"
+              >
+                {magicLinkLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Send login code
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label htmlFor="login-otp" className="text-sm font-bold text-blue-950">6-digit verification code</label>
+                  <button
+                    type="button"
+                    onClick={() => { setOtpSent(false); setOtpCode(""); setMessage(null); setError(null); }}
+                    className="text-xs font-semibold text-blue-600 hover:underline"
+                  >
+                    Change email
+                  </button>
+                </div>
+                <input
+                  id="login-otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={8}
+                  required
+                  value={otpCode}
+                  onChange={(event) => setOtpCode(event.target.value)}
+                  placeholder="123456"
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-center font-mono text-lg font-bold tracking-[0.35em] text-slate-900 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={verifyingOtp || otpCode.trim().length < 6}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/15 transition hover:bg-blue-700 disabled:opacity-50"
+              >
+                {verifyingOtp && <Loader2 className="h-4 w-4 animate-spin" />}
+                Verify &amp; Sign In
+              </button>
+            </form>
+          )}
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-slate-200" />
