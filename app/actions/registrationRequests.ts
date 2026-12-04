@@ -87,13 +87,13 @@ export async function reviewRegistrationRequest(rawPayload: unknown): Promise<Re
     try {
       const { data: reqRow } = await supabase
         .from("registration_requests")
-        .select("full_name, email, swir_clubs(club_name)")
+        .select("full_name, email, swir_clubs(canonical_name)")
         .eq("id", parsed.data.request_id)
         .single();
 
       if (reqRow?.email) {
-        const clubRel = reqRow.swir_clubs as { club_name?: string } | { club_name?: string }[] | null;
-        const clubName = Array.isArray(clubRel) ? clubRel[0]?.club_name : clubRel?.club_name;
+        const clubRel = reqRow.swir_clubs as { canonical_name?: string } | { canonical_name?: string }[] | null;
+        const clubName = Array.isArray(clubRel) ? clubRel[0]?.canonical_name : clubRel?.canonical_name;
         const resend = getResendClient();
         const { from, replyTo } = getEmailSenderConfig();
         const html = await render(
