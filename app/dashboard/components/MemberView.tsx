@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { updateProfile } from "@/app/actions/profiles";
 import { Profile } from "@/types/database.types";
 import ProfilePhotoPrompt from "@/components/dashboard/ProfilePhotoPrompt";
+import { isMissingPhone, sanitizePhoneInput } from "@/lib/profileCompleteness";
 import { 
   User, 
   Phone, 
@@ -34,13 +35,14 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState(profile.full_name || "");
-  const [phone, setPhone] = useState(profile.phone || "");
+  const [phone, setPhone] = useState(sanitizePhoneInput(profile.phone));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const missingPhone = isMissingPhone(profile.phone);
 
   useEffect(() => {
     setFullName(profile.full_name || "");
-    setPhone(profile.phone || "");
+    setPhone(sanitizePhoneInput(profile.phone));
   }, [profile]);
 
   const handleCopyLink = () => {
@@ -166,7 +168,7 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
                     onClick={() => {
                       setIsEditing(false);
                       setFullName(profile.full_name || "");
-                      setPhone(profile.phone || "");
+                      setPhone(sanitizePhoneInput(profile.phone));
                       setError(null);
                     }}
                     className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
@@ -221,7 +223,17 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Contact Phone</p>
-                    <p className="text-slate-900 font-bold text-sm truncate mt-1">{profile.phone || "Not provided"}</p>
+                    {missingPhone ? (
+                      <button
+                        type="button"
+                        onClick={() => setIsEditing(true)}
+                        className="mt-1 text-amber-700 hover:text-amber-900 font-bold text-xs underline underline-offset-2 text-left cursor-pointer"
+                      >
+                        Not Provided — Add Mobile Number
+                      </button>
+                    ) : (
+                      <p className="text-slate-900 font-bold text-sm truncate mt-1">{profile.phone}</p>
+                    )}
                   </div>
                 </div>
 
@@ -238,10 +250,20 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
             )}
           </div>
 
-          <div className="flex items-center justify-center gap-1.5 bg-green-50 text-green-700 font-bold text-[10px] uppercase px-3 py-2 rounded-xl mt-4">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Profile Verified</span>
-          </div>
+          {missingPhone ? (
+            <Link
+              href="/dashboard/profile"
+              className="flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] uppercase px-3 py-2 rounded-xl mt-4 transition-colors"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>Incomplete Profile — Add Mobile</span>
+            </Link>
+          ) : (
+            <div className="flex items-center justify-center gap-1.5 bg-green-50 text-green-700 font-bold text-[10px] uppercase px-3 py-2 rounded-xl mt-4">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Profile Verified</span>
+            </div>
+          )}
         </div>
 
         {/* Referral Hub Card (2/3 width) */}

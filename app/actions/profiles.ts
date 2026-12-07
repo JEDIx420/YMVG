@@ -4,10 +4,15 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withAuthAction } from "@/utils/supabase/db-helper";
 
+import { isMissingPhone } from "@/lib/profileCompleteness";
+
 // Define strict validation schema for profile onboarding/editing
 const profileUpdateSchema = z.object({
   full_name: z.string().min(2, "Full name must be at least 2 characters."),
-  phone: z.string().min(5, "Please enter a valid phone number."),
+  phone: z
+    .string()
+    .min(5, "Please enter a valid phone number.")
+    .refine((val) => !isMissingPhone(val), "Please enter your actual mobile number."),
 }).strict();
 
 export type Profile = {
@@ -109,7 +114,10 @@ export async function upgradeProfileToBusinessOwner(): Promise<{ success: boolea
 
 const personalProfileUpdateSchema = z.object({
   full_name: z.string().min(2, "Full name must be at least 2 characters."),
-  phone: z.string().min(5, "Please enter a valid phone number."),
+  phone: z
+    .string()
+    .min(5, "Please enter a valid phone number.")
+    .refine((val) => !isMissingPhone(val), "Please enter your actual mobile number."),
   imis_id: z.string().nullable().optional(),
   address: z.string().nullable().optional(),
   city: z.string().nullable().optional(),

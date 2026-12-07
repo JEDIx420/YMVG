@@ -11,6 +11,7 @@ import { updatePersonalProfile, updateProfileAvatar } from "@/app/actions/profil
 import { setMyInitialClub } from "@/app/actions/registrationRequests";
 import ClubCombobox from "@/components/forms/ClubCombobox";
 import AvatarUploadModal from "@/components/dashboard/AvatarUploadModal";
+import { isMissingPhone, sanitizePhoneInput } from "@/lib/profileCompleteness";
 import { 
   Loader2, 
   User, 
@@ -34,7 +35,10 @@ import { Profile, SwirClub } from "@/types/database.types";
 
 const personalProfileSchema = z.object({
   full_name: z.string().min(2, "Full name must be at least 2 characters."),
-  phone: z.string().min(5, "Please enter a valid phone number."),
+  phone: z
+    .string()
+    .min(5, "Please enter a valid phone number.")
+    .refine((val) => !isMissingPhone(val), "Please enter your actual mobile number."),
   imis_id: z.string().nullable().optional(),
   address: z.string().nullable().optional(),
   city: z.string().nullable().optional(),
@@ -93,7 +97,7 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
     resolver: zodResolver(personalProfileSchema),
     defaultValues: {
       full_name: profile.full_name || "",
-      phone: profile.phone || "",
+      phone: sanitizePhoneInput(profile.phone),
       imis_id: profile.imis_id || "",
       address: profile.address || "",
       city: profile.city || "",
@@ -136,8 +140,21 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
     }
   };
 
+  const missingPhone = isMissingPhone(profile.phone);
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      {missingPhone && (
+        <div className="p-4 sm:p-5 rounded-2xl flex items-start gap-3 border bg-amber-50 border-amber-200 text-amber-900">
+          <AlertCircle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-black text-sm">Complete Your Profile — Mobile Number Required</p>
+            <p className="text-xs text-amber-800 leading-relaxed">
+              Your club roster did not include a mobile number. Please enter your mobile number below{!profile.avatar_url ? ", upload a profile photo," : ""} and review your personal details.
+            </p>
+          </div>
+        </div>
+      )}
       <AnimatePresence>
         {status && (
           <motion.div

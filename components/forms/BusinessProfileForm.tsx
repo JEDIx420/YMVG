@@ -9,6 +9,7 @@ import { createClient } from "@/utils/supabase/client";
 import { addBusiness } from "@/app/actions/addBusiness";
 import { updateBusiness } from "@/app/actions/updateBusiness";
 import { Business, Profile } from "@/types/database.types";
+import { sanitizePhoneInput } from "@/lib/profileCompleteness";
 import { 
   Loader2, 
   Upload, 
@@ -80,7 +81,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
       tagline: init.tagline || "",
       description: init.description || "",
       contact_email: init.contact_email || init.email || "",
-      contact_phone: init.contact_phone || init.phone || "",
+      contact_phone: init.contact_phone || sanitizePhoneInput(init.phone),
       website_url: init.website_url || "",
       address: init.address || "",
       city: init.city || "",
