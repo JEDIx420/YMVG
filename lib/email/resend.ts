@@ -268,26 +268,38 @@ export async function drainEmailQueue(): Promise<{
   let requeued = 0;
   let failed = 0;
 
-  for (const row of queuedRows) {
-    const toList = String(row.to_email)
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const bccList = row.bcc_email
-      ? String(row.bcc_email)
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : undefined;
+  // Send in Resend batch chunks (<=100 per API call) so Cloudflare Workers'
+  // 50-subrequest limit never cuts off the daily 95-email cron drain.
+  const BATCH_SIZE = 100;
+  for (let offset = 0; offset < queuedRows.length; offset += BATCH_SIZE) {
+    const chunk = queuedRows.slice(offset, offset + BATCH_SIZE);
+    const payloads = chunk.map((row) => {
+      const toList = String(row.to_email)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const bccList = row.bcc_email
+        ? String(row.bcc_email)
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : undefined;
 
-    try {
-      const { data, error } = await resend.emails.send({
+      return {
         from: row.from_email,
         to: toList,
         replyTo: row.reply_to || undefined,
         ...(bccList ? { bcc: bccList } : {}),
         subject: row.subject,
         html: row.html,
+      };
+    });
+
+    const chunkIds = chunk.map((r) => r.id);
+
+    try {
+      const { data, error } = await resend.batch.send(payloads, {
+        batchValidation: "permissive",
       });
 
       if (error) {
@@ -295,68 +307,119 @@ export async function drainEmailQueue(): Promise<{
           await supabase
             .from("email_queue")
             .update({
-              attempts: (row.attempts || 0) + 1,
               scheduled_for: nextUtcResetIso(),
               last_error: error.message || "Daily quota hit during drain",
             })
-            .eq("id", row.id);
-          requeued += 1;
-          break; // Stop draining immediately so remaining queued rows stay scheduled for next run
+            .in("id", chunkIds);
+          requeued += chunk.length;
+          break;
         }
 
+        const errMsg = error.message || "Batch send failed";
+        for (const row of chunk) {
+          const nextAttempts = (row.attempts || 0) + 1;
+          await supabase
+            .from("email_queue")
+            .update({
+              status: nextAttempts >= 3 ? "failed" : "queued",
+              attempts: nextAttempts,
+              last_error: errMsg,
+            })
+            .eq("id", row.id);
+          if (nextAttempts >= 3) failed += 1;
+          else requeued += 1;
+        }
+        continue;
+      }
+
+      const batchErrors = data?.errors ?? [];
+      const errorByIndex = new Map<number, string>(
+        batchErrors.map((item) => [item.index, item.message || "Send failed"])
+      );
+      const succeededIds: string[] = [];
+      let quotaStopped = false;
+
+      for (let i = 0; i < chunk.length; i++) {
+        const row = chunk[i];
+        const rowErr = errorByIndex.get(i);
+        if (!rowErr) {
+          succeededIds.push(row.id);
+          continue;
+        }
+
+        if (rowErr.toLowerCase().includes("quota") || rowErr.toLowerCase().includes("daily")) {
+          quotaStopped = true;
+          await supabase
+            .from("email_queue")
+            .update({
+              scheduled_for: nextUtcResetIso(),
+              last_error: rowErr,
+            })
+            .eq("id", row.id);
+          requeued += 1;
+        } else {
+          const nextAttempts = (row.attempts || 0) + 1;
+          await supabase
+            .from("email_queue")
+            .update({
+              status: nextAttempts >= 3 ? "failed" : "queued",
+              attempts: nextAttempts,
+              last_error: rowErr,
+            })
+            .eq("id", row.id);
+          if (nextAttempts >= 3) failed += 1;
+          else requeued += 1;
+        }
+      }
+
+      if (succeededIds.length > 0) {
+        const sentAt = new Date().toISOString();
+        const returnedIds = data?.data ?? [];
+        const singleBatchEmailId =
+          batchErrors.length === 0 && returnedIds.length === 1 ? returnedIds[0]?.id ?? null : null;
+
+        await supabase
+          .from("email_queue")
+          .update({
+            status: "sent",
+            sent_at: sentAt,
+            last_error: null,
+            ...(singleBatchEmailId ? { resend_email_id: singleBatchEmailId } : {}),
+          })
+          .in("id", succeededIds);
+        sent += succeededIds.length;
+      }
+
+      if (quotaStopped) {
+        break;
+      }
+    } catch (err) {
+      if (isQuotaOrRateError(err)) {
+        await supabase
+          .from("email_queue")
+          .update({
+            scheduled_for: nextUtcResetIso(),
+            last_error: err instanceof Error ? err.message : "Daily quota hit during drain",
+          })
+          .in("id", chunkIds);
+        requeued += chunk.length;
+        break;
+      }
+
+      const errMsg = err instanceof Error ? err.message : "Unexpected drain error";
+      for (const row of chunk) {
         const nextAttempts = (row.attempts || 0) + 1;
         await supabase
           .from("email_queue")
           .update({
             status: nextAttempts >= 3 ? "failed" : "queued",
             attempts: nextAttempts,
-            last_error: error.message || "Send failed",
+            last_error: errMsg,
           })
           .eq("id", row.id);
         if (nextAttempts >= 3) failed += 1;
         else requeued += 1;
-        continue;
       }
-
-      await supabase
-        .from("email_queue")
-        .update({
-          status: "sent",
-          attempts: (row.attempts || 0) + 1,
-          resend_email_id: data?.id || null,
-          sent_at: new Date().toISOString(),
-          last_error: null,
-        })
-        .eq("id", row.id);
-      sent += 1;
-
-      // Respect Resend's per-second rate limit cleanly
-      await new Promise((r) => setTimeout(r, 250));
-    } catch (err) {
-      if (isQuotaOrRateError(err)) {
-        await supabase
-          .from("email_queue")
-          .update({
-            attempts: (row.attempts || 0) + 1,
-            scheduled_for: nextUtcResetIso(),
-            last_error: err instanceof Error ? err.message : "Daily quota hit during drain",
-          })
-          .eq("id", row.id);
-        requeued += 1;
-        break;
-      }
-
-      const nextAttempts = (row.attempts || 0) + 1;
-      await supabase
-        .from("email_queue")
-        .update({
-          status: nextAttempts >= 3 ? "failed" : "queued",
-          attempts: nextAttempts,
-          last_error: err instanceof Error ? err.message : "Unexpected drain error",
-        })
-        .eq("id", row.id);
-      if (nextAttempts >= 3) failed += 1;
-      else requeued += 1;
     }
   }
 
