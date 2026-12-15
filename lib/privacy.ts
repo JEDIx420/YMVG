@@ -1,5 +1,5 @@
-// Shared with the public contact page, signup and member settings.
-export const REGION_EMAIL = "info@ymiswir.org";
+// Same regional reply mailbox used for approved membership support (lib/email/resend.ts).
+export const REGION_EMAIL = "swir2627@gmail.com";
 export const PRIVACY_REQUEST = `mailto:${REGION_EMAIL}?subject=Privacy%20request%20-%20Victory%20Web`;
 export const NOTICE_VERSION = "2026-12-15";
 

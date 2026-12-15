@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
 import { Download, Search, CheckCircle2, FileText, FileSpreadsheet, File } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -115,6 +116,10 @@ export default function DownloadsClient() {
           className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl shadow-sm focus:ring-4 focus:ring-blue-100 focus:border-blue-600 outline-none transition-all placeholder:text-slate-400 text-slate-900 font-medium"
         />
       </div>
+
+      <aside className="mx-auto mb-8 max-w-3xl rounded-xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-700">
+        <strong className="text-blue-950">Preparing a club roster?</strong> Share the <Link className="text-blue-800 underline" href="/privacy">privacy policy</Link> with members before collecting their details. Include only necessary information. Send completed spreadsheets through your club’s approved private channel, keep access limited and remove spare copies when no longer needed.
+      </aside>
 
       {/* Grid container with motion */}
       {filteredItems.length === 0 ? (

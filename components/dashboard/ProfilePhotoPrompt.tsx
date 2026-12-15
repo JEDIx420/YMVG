@@ -89,10 +89,8 @@ export default function ProfilePhotoPrompt({ profile }: ProfilePhotoPromptProps)
             </h3>
             <p className="text-slate-300 text-sm font-light leading-relaxed">
               {showPhoneBanner
-                ? `Your roster entry did not include a contact number${
-                    missingAvatar ? " or profile photo" : ""
-                  }. Please upload your mobile number and review your personal details so fellow Y's Men members can reach you.`
-                : "Help your fellow Y's Men and directory patrons recognize you. Members with a profile photo receive significantly higher engagement across the regional directory."}
+                ? "Your roster entry did not include a contact number. Review your phone number and personal details. A photo is optional."
+                : "Adding a profile photo is optional. Anyone with the public image link can view a photo you publish."}
             </p>
           </div>
 

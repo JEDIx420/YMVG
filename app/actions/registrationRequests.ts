@@ -39,12 +39,6 @@ export async function submitRegistrationRequest(rawPayload: unknown): Promise<Re
     p_phone: parsed.data.phone,
     p_club_id: parsed.data.club_id,
     p_member_imis_id: parsed.data.member_imis_id,
-    p_address: parsed.data.address,
-    p_city: parsed.data.city,
-    p_state: parsed.data.state,
-    p_country: parsed.data.country,
-    p_education: parsed.data.education,
-    p_job_title: parsed.data.job_title,
   });
 
   if (error) {

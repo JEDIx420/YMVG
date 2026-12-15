@@ -150,7 +150,7 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
           <div className="space-y-1">
             <p className="font-black text-sm">Complete Your Profile — Mobile Number Required</p>
             <p className="text-xs text-amber-800 leading-relaxed">
-              Your club roster did not include a mobile number. Please enter your mobile number below{!profile.avatar_url ? ", upload a profile photo," : ""} and review your personal details.
+              Your club roster did not include a mobile number. Please enter your mobile number below and review your personal details. A photo is optional.
             </p>
           </div>
         </div>

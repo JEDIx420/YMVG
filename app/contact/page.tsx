@@ -15,6 +15,7 @@ export default function ContactPage() {
     "name": "Y's Men International Kerala",
     "image": "https://ysmenswir-v.com/ysmen-footer-logo.png",
     "url": "https://ysmenswir-v.com",
+    "email": REGION_EMAIL,
     "telephone": "+914712720000",
     "address": {
       "@type": "PostalAddress",
@@ -93,8 +94,8 @@ export default function ContactPage() {
                 <div>
                   <h3 className="text-lg font-bold text-blue-950 mb-2">Email & Phone</h3>
                   <p className="text-gray-600 mb-1">
-                    <a href="mailto:info@ymiswir.org" className="hover:text-blue-600 transition-colors">
-                      info@ymiswir.org
+                    <a href={`mailto:${REGION_EMAIL}`} className="hover:text-blue-600 transition-colors">
+                      {REGION_EMAIL}
                     </a>
                   </p>
                   <p className="text-gray-600">

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import { avatarPath } from "../lib/avatar-path.ts";
-import { hasNewsletterPermission, NOTICE_VERSION } from "../lib/privacy.ts";
+import { hasNewsletterPermission, NOTICE_VERSION, REGION_EMAIL, PRIVACY_REQUEST } from "../lib/privacy.ts";
 import { registrationRequestSchema } from "../lib/validation/registration.ts";
 
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
@@ -50,5 +50,13 @@ test("completed delivery receipts discard addresses, subject, message text and l
   assert.equal(lib.match(/nextAttempts >= 3 [?] deliveryReceipt/g)?.length,3);
   for (const field of ["to_email", "from_email", "reply_to", "bcc_email", "subject", "html", "last_error"]) {
     assert.ok(read("supabase/migrations/030_private_directory_defaults.sql").includes("NEW."+field+" :="));
+  }
+});
+
+test("privacy links point to the regional member support address", () => {
+  assert.ok(PRIVACY_REQUEST.startsWith("mailto:" + REGION_EMAIL + "?"));
+  assert.ok(read("lib/email/resend.ts").includes(REGION_EMAIL));
+  for (const path of ["components/Footer.tsx","app/contact/page.tsx","components/RegionalNotice.tsx"]) {
+    assert.ok(read(path).includes("REGION_EMAIL"));
   }
 });

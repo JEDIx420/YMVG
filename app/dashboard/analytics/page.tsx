@@ -7,7 +7,7 @@ import OwnerAnalyticsClient from "./OwnerAnalyticsClient";
 
 export const metadata = {
   title: "Analytics Dashboard - Business Directory",
-  description: "View real-time analytics data across regions, categories, and ad campaigns.",
+  description: "Review past directory activity and regional membership figures.",
 };
 
 type Params = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -86,7 +86,7 @@ export default async function AnalyticsPage(props: { searchParams: Params }) {
             Showcase & Referral Insights
           </h1>
           <p className="text-slate-500 font-light text-base">
-            Track views, referrals, and member attribution details for your listed enterprises.
+            Review past views and referrals. The directory no longer records new visits or member-specific referrals.
           </p>
         </div>
 
@@ -125,7 +125,7 @@ export default async function AnalyticsPage(props: { searchParams: Params }) {
           Directory Analytics Hub
         </h1>
         <p className="text-slate-500 font-light text-base">
-          Real-time aggregations of traffic, registrations, category divisions, and active campaign reach.
+          Current registrations, categories and campaigns. Directory views and referrals are historical.
         </p>
       </div>
 

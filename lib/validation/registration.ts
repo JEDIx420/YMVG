@@ -10,12 +10,6 @@ export const registrationRequestSchema = z.object({
   phone: z.string().trim().min(5).max(30),
   club_id: z.string().uuid(),
   member_imis_id: optionalTrimmed(100),
-  address: optionalTrimmed(500),
-  city: optionalTrimmed(120),
-  state: optionalTrimmed(120),
-  country: optionalTrimmed(120),
-  education: optionalTrimmed(250),
-  job_title: optionalTrimmed(150),
 }).strict();
 
 export const registrationReviewSchema = z.object({
