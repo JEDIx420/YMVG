@@ -5,6 +5,8 @@ import openNextWorker, {
   BucketCachePurge,
 } from "./.open-next/worker.js";
 
+import { preserveHtml } from "./lib/html-cache";
+
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge };
 
 interface Env {
@@ -13,7 +15,9 @@ interface Env {
 }
 
 const worker = {
-  fetch: openNextWorker.fetch,
+  async fetch(...args: Parameters<typeof openNextWorker.fetch>) {
+    return preserveHtml(await openNextWorker.fetch(...args));
+  },
 
   async scheduled(
     _controller: { scheduledTime: number; cron: string },
