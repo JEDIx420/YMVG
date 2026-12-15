@@ -45,7 +45,7 @@ export default function LandingClientLayout({ children }: { children: React.Reac
         {/* Parallax Background Image */}
         <motion.div 
           style={{ 
-            backgroundImage: `url('https://images.unsplash.com/photo-1528605248644-14dd04022da1?q=80&w=2070&auto=format&fit=crop')`,
+            backgroundImage: `url('/history/centennial_jubilee_2022_1775833477139.png')`,
             y: backgroundY,
           }}
           className="absolute inset-0 bg-cover bg-center"

@@ -4,13 +4,12 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createAdCampaign, pauseCampaign } from "@/app/actions/adCampaigns";
 import { Profile } from "@/types/database.types";
-import { createClient } from "@/utils/supabase/client";
+import { storePrivateFile } from "@/lib/swir-files";
 import {
   TrendingUp,
   Sparkles,
   Calendar,
   Building2,
-  Play,
   Pause,
   Plus,
   Loader2,
@@ -18,7 +17,6 @@ import {
   AlertCircle,
   HelpCircle,
   Clock,
-  ArrowRight,
   ShieldCheck,
   Percent,
   Upload,
@@ -97,7 +95,6 @@ const BOOST_TIERS = [
 ];
 
 export default function PromotionsClient({
-  profile,
   businesses,
   initialCampaigns,
 }: PromotionsClientProps) {
@@ -108,10 +105,10 @@ export default function PromotionsClient({
   );
   const [campaignType, setCampaignType] = useState<"search_boost" | "homepage_patron">("search_boost");
   const [selectedBoost, setSelectedBoost] = useState(1.5);
-  const [startDate, setStartDate] = useState(
+  const [startDate, setStartDate] = useState(() =>
     new Date().toISOString().split("T")[0]
   );
-  const [endDate, setEndDate] = useState(
+  const [endDate, setEndDate] = useState(() =>
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
       .toISOString()
       .split("T")[0]
@@ -167,23 +164,7 @@ export default function PromotionsClient({
     if (campaignType === "homepage_patron" && proofFile) {
       setUploadingProof(true);
       try {
-        const supabaseClient = createClient();
-        const fileExt = proofFile.name.split(".").pop();
-        const filePath = `${profile.id}/proof-${Date.now()}.${fileExt}`;
-
-        const { error: uploadError } = await supabaseClient.storage
-          .from("payment_proofs")
-          .upload(filePath, proofFile);
-
-        if (uploadError) {
-          throw new Error("Payment proof upload failed: " + uploadError.message);
-        }
-
-        const { data: { publicUrl } } = supabaseClient.storage
-          .from("payment_proofs")
-          .getPublicUrl(filePath);
-
-        proofUrl = publicUrl;
+        proofUrl = await storePrivateFile("receipt", proofFile, selectedBusinessId);
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : "An error occurred while uploading the payment proof.";
         setStatus({
@@ -554,7 +535,7 @@ export default function PromotionsClient({
                             Upload Payment Receipt (Screenshot)
                           </label>
                           <p className="text-[10px] text-slate-500 font-light leading-relaxed">
-                            Homepage Patron placements require administrative verification. Please transfer the payment to the SWIR official account and upload a screenshot of your transaction proof.
+                            Homepage Patron placements require administrative verification. Please transfer the payment to the SWIR official account and upload a JPEG, PNG or WebP up to 5 MB. Hide unrelated payments, balances and account numbers. Only authorised reviewers can open new receipts through this site.
                           </p>
                           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                             <label className="cursor-pointer px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm">
@@ -562,7 +543,7 @@ export default function PromotionsClient({
                               <span>{proofFile ? "Change Receipt" : "Upload Screenshot"}</span>
                               <input
                                 type="file"
-                                accept="image/*"
+                                accept="image/png,image/jpeg,image/webp"
                                 className="hidden"
                                 onChange={(e) => {
                                   if (e.target.files && e.target.files[0]) {

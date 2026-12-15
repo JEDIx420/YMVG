@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { acceptsFile, MEDIA_FIELDS, storePrivateFile, type MediaField } from "@/lib/swir-files";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -57,16 +58,28 @@ interface BusinessProfileFormProps {
   initialData?: Partial<Business> | Profile | null;
 }
 
+type Draft = { file: File; preview?: string };
+
+// Revoke browser-only previews on replacement and navigation.
+function usePreview(draft: Draft | null | undefined, existing?: string | null) {
+  const url = draft?.preview;
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url);
+  }, [url]);
+  return draft === undefined ? existing : url;
+}
+
 export default function BusinessProfileForm({ mode, initialData }: BusinessProfileFormProps) {
   const init = (initialData || {}) as Partial<Business & Profile>;
   const router = useRouter();
   const [approved, setApproved] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isUploading, setIsUploading] = useState<{ [key: string]: boolean }>({});
   const [status, setStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
-  const [logoUrl, setLogoUrl] = useState(init.logo_url || "");
-  const [brochureUrl, setBrochureUrl] = useState(init.brochure_url || "");
-  const [primaryImageUrl, setPrimaryImageUrl] = useState(init.primary_image_url || "");
+  // undefined keeps the old file, null removes it, a draft replaces it on Publish.
+  const [drafts, setDrafts] = useState<Partial<Record<MediaField, Draft | null>>>({});
+  const logoUrl = usePreview(drafts.logo_url, init.logo_url);
+  const primaryImageUrl = usePreview(drafts.primary_image_url, init.primary_image_url);
+  const brochureUrl = drafts.brochure_url === undefined ? init.brochure_url : drafts.brochure_url;
 
   const supabase = createClient();
 
@@ -93,50 +106,26 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
     },
   });
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>, bucket: string, field: "logo_url" | "brochure_url" | "primary_image_url") => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      alert("File is too large. Max size is 5MB.");
+  function changeFile(field: MediaField, file: File | null) {
+    if (file && !acceptsFile(field, file)) {
+      setStatus({ type: "error", message: "Choose a JPEG, PNG or WebP up to 5 MB. Brochures may also be PDF." });
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+    setStatus(null);
+    setApproved(false);
+    const draft = file ? { file, preview: field === "brochure_url" ? undefined : URL.createObjectURL(file) } : null;
+    setDrafts(previous => ({ ...previous, [field]: draft }));
+  }
 
-    if (!window.confirm("Anyone with this public file link can access the upload, even before the listing is saved. Confirm that you have permission to publish it.")) return;
-    setIsUploading(prev => ({ ...prev, [field]: true }));
-    
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Authentication required");
-
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/${field}-${Date.now()}.${fileExt}`;
-      const filePath = `${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from(bucket)
-        .upload(filePath, file, { upsert: true });
-
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from(bucket)
-        .getPublicUrl(filePath);
-
-      if (field === "logo_url") setLogoUrl(publicUrl);
-      if (field === "brochure_url") setBrochureUrl(publicUrl);
-      if (field === "primary_image_url") setPrimaryImageUrl(publicUrl);
-      
-    } catch (error) {
-      console.error("Upload failed", error);
-      const errMsg = error instanceof Error ? error.message : "An unexpected error occurred.";
-      alert(`Upload failed: ${errMsg}`);
-    } finally {
-      setIsUploading(prev => ({ ...prev, [field]: false }));
-    }
-  };
+  function selectFile(event: React.ChangeEvent<HTMLInputElement>, field: MediaField) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) changeFile(field, file);
+  }
 
   const onSubmit = async (data: BusinessFormValues) => {
+    if (!approved || isSubmitting) return;
     setIsSubmitting(true);
     setStatus(null);
 
@@ -152,6 +141,15 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
         .split(',')
         .map(s => s.trim())
         .filter(s => s.length > 0);
+
+      const media: Partial<Record<MediaField, string | null>> = {};
+      const businessId = mode === "edit" ? initialData?.id : undefined;
+      if (mode === "edit" && !businessId) throw new Error("Missing business ID.");
+      for (const field of MEDIA_FIELDS) {
+        const draft = drafts[field];
+        if (draft === null) media[field] = null;
+        else if (draft) media[field] = await storePrivateFile(field, draft.file, businessId);
+      }
 
       const cleanPayload = {
         publish: approved,
@@ -169,9 +167,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
         ym_designation: init.ym_designation || null,
         services: servicesArray,
         special_offer: data.special_offer || null,
-        logo_url: logoUrl || null,
-        brochure_url: brochureUrl || null,
-        primary_image_url: primaryImageUrl || null,
+        ...media,
         gallery_urls: init.gallery_urls || null,
       };
 
@@ -403,6 +399,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
               <span className="w-1.5 h-6 bg-red-600 rounded-full"></span>
               Media & Files
             </h2>
+            <p className="text-sm leading-6 text-slate-600">New files stay on your device until you publish. You can remove them before submitting. Choose JPEG, PNG or WebP up to 5 MB, or PDF for a brochure. Removing a file from a listing will hide it when you publish changes. For older public links, contact the regional office.</p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
               {/* Primary Showcase Image Upload */}
@@ -415,11 +412,6 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
                     ) : (
                       <ImageIcon className="w-8 h-8 text-slate-300" />
                     )}
-                    {isUploading.primary_image_url && (
-                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-                      </div>
-                    )}
                   </div>
                   <label className="cursor-pointer px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
                     <Upload className="w-4 h-4" />
@@ -427,11 +419,26 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
                     <input 
                       type="file" 
                       className="hidden" 
-                      accept="image/*" 
-                      onChange={(e) => handleFileUpload(e, 'business-images', 'primary_image_url')}
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={isSubmitting}
+                      onChange={(e) => selectFile(e, "primary_image_url")}
                     />
                   </label>
                 </div>
+                {drafts.primary_image_url && <p className="text-sm break-all text-slate-600">{drafts.primary_image_url.file.name}</p>}
+                {(drafts.primary_image_url || (drafts.primary_image_url === undefined && init.primary_image_url)) && (
+                  <button type="button" disabled={isSubmitting} className="text-sm font-semibold underline"
+                    onClick={() => changeFile("primary_image_url", null)}>
+                    Remove cover image
+                  </button>
+                )}
+                {drafts.primary_image_url === null && <p className="text-sm text-amber-800">Will be removed on publish.</p>}
+                {drafts.primary_image_url !== undefined && (
+                  <button type="button" disabled={isSubmitting} className="ml-3 text-sm underline"
+                    onClick={() => { setApproved(false); setDrafts(previous => ({ ...previous, primary_image_url: undefined })); }}>
+                    Undo cover image change
+                  </button>
+                )}
               </div>
 
               {/* Logo Upload */}
@@ -444,11 +451,6 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
                     ) : (
                       <ImageIcon className="w-8 h-8 text-slate-300" />
                     )}
-                    {isUploading.logo_url && (
-                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-                      </div>
-                    )}
                   </div>
                   <label className="cursor-pointer px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
                     <Upload className="w-4 h-4" />
@@ -456,11 +458,26 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
                     <input 
                       type="file" 
                       className="hidden" 
-                      accept="image/*" 
-                      onChange={(e) => handleFileUpload(e, 'logos', 'logo_url')}
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={isSubmitting}
+                      onChange={(e) => selectFile(e, "logo_url")}
                     />
                   </label>
                 </div>
+                {drafts.logo_url && <p className="text-sm break-all text-slate-600">{drafts.logo_url.file.name}</p>}
+                {(drafts.logo_url || (drafts.logo_url === undefined && init.logo_url)) && (
+                  <button type="button" disabled={isSubmitting} className="text-sm font-semibold underline"
+                    onClick={() => changeFile("logo_url", null)}>
+                    Remove logo
+                  </button>
+                )}
+                {drafts.logo_url === null && <p className="text-sm text-amber-800">Will be removed on publish.</p>}
+                {drafts.logo_url !== undefined && (
+                  <button type="button" disabled={isSubmitting} className="ml-3 text-sm underline"
+                    onClick={() => { setApproved(false); setDrafts(previous => ({ ...previous, logo_url: undefined })); }}>
+                    Undo logo change
+                  </button>
+                )}
               </div>
 
               {/* Brochure Upload */}
@@ -471,15 +488,10 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
                     {brochureUrl ? (
                       <div className="text-emerald-600 text-sm font-bold text-center p-2">
                         <CheckCircle2 className="w-8 h-8 mx-auto mb-1" />
-                        Uploaded
+                        {drafts.brochure_url ? "Selected" : "Published"}
                       </div>
                     ) : (
                       <Briefcase className="w-8 h-8 text-slate-300" />
-                    )}
-                    {isUploading.brochure_url && (
-                      <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-                      </div>
                     )}
                   </div>
                   <label className="cursor-pointer px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
@@ -488,11 +500,26 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
                     <input 
                       type="file" 
                       className="hidden" 
-                      accept="application/pdf,image/*" 
-                      onChange={(e) => handleFileUpload(e, 'brochures', 'brochure_url')}
+                      accept="application/pdf,image/jpeg,image/png,image/webp"
+                      disabled={isSubmitting}
+                      onChange={(e) => selectFile(e, "brochure_url")}
                     />
                   </label>
                 </div>
+                {drafts.brochure_url && <p className="text-sm break-all text-slate-600">{drafts.brochure_url.file.name}</p>}
+                {(drafts.brochure_url || (drafts.brochure_url === undefined && init.brochure_url)) && (
+                  <button type="button" disabled={isSubmitting} className="text-sm font-semibold underline"
+                    onClick={() => changeFile("brochure_url", null)}>
+                    Remove brochure
+                  </button>
+                )}
+                {drafts.brochure_url === null && <p className="text-sm text-amber-800">Will be removed on publish.</p>}
+                {drafts.brochure_url !== undefined && (
+                  <button type="button" disabled={isSubmitting} className="ml-3 text-sm underline"
+                    onClick={() => { setApproved(false); setDrafts(previous => ({ ...previous, brochure_url: undefined })); }}>
+                    Undo brochure change
+                  </button>
+                )}
               </div>
             </div>
           </section>
@@ -511,7 +538,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
           <div className="pt-8 sticky bottom-0 bg-white/80 backdrop-blur-md p-4 rounded-t-3xl border-t border-slate-100 flex justify-end shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)]">
             <button 
               type="submit" 
-              disabled={!approved || isSubmitting || Object.values(isUploading).some(v => v)}
+              disabled={!approved || isSubmitting}
               className="px-12 py-4 bg-blue-950 hover:bg-black text-white rounded-full font-bold transition-all shadow-xl hover:shadow-black/20 flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (

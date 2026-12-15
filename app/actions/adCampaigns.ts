@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { assetField } from "@/lib/swir-files";
 import { withAuthAction } from "@/utils/supabase/db-helper";
 import { getCurrentProfile } from "./profiles";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -12,7 +13,7 @@ const campaignSchema = z.object({
   boostMultiplier: z.number().min(1.0, "Boost multiplier must be at least 1.0x.").max(3.0, "Boost multiplier limit is 3.0x."),
   startDate: z.string().refine(val => !isNaN(Date.parse(val)), "Invalid start date."),
   endDate: z.string().refine(val => !isNaN(Date.parse(val)), "Invalid end date."),
-  paymentProofUrl: z.string().optional().nullable(),
+  paymentProofUrl: z.string().refine(value => assetField(value) === "receipt", "Use a private receipt upload.").optional().nullable(),
 }).refine(data => {
   if (data.campaignType === "search_boost" && data.boostMultiplier < 1.1) {
     return false;

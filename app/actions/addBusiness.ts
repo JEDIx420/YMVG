@@ -3,6 +3,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { assetField } from "@/lib/swir-files";
 
 // Strict validation schema rejecting unknown fields
 const businessInputSchema = z.object({
@@ -19,10 +20,10 @@ const businessInputSchema = z.object({
   contact_phone: z.string().max(30).nullable().optional(),
   contact_email: z.string().email("Invalid email format").or(z.literal("")).nullable().optional(),
   website_url: z.string().url("Invalid website URL format").or(z.literal("")).nullable().optional(),
-  logo_url: z.string().url("Invalid logo URL format").or(z.literal("")).nullable().optional(),
-  primary_image_url: z.string().url("Invalid primary image URL format").or(z.literal("")).nullable().optional(),
+  logo_url: z.string().refine(value => assetField(value) === "logo_url", "Choose a valid upload.").nullable().optional(),
+  primary_image_url: z.string().refine(value => assetField(value) === "primary_image_url", "Choose a valid upload.").nullable().optional(),
   gallery_urls: z.array(z.string().url("Invalid gallery image URL")).nullable().optional(),
-  brochure_url: z.string().url("Invalid brochure URL format").or(z.literal("")).nullable().optional(),
+  brochure_url: z.string().refine(value => assetField(value) === "brochure_url", "Choose a valid upload.").nullable().optional(),
   tagline: z.string().max(150).nullable().optional(),
   ym_designation: z.string().max(100).nullable().optional(),
 }).strict();

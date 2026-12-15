@@ -1,5 +1,6 @@
 "use client";
 
+import { assetField } from "@/lib/swir-files";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { approveCampaign, pauseCampaign, deleteCampaign, rejectCampaign } from "@/app/actions/adCampaigns";
@@ -568,7 +569,7 @@ export default function CampaignsAdminClient({
 
                   {/* Right Column: Approval/Decline buttons */}
                   <div className="flex items-center gap-3 w-full lg:w-auto shrink-0 border-t lg:border-t-0 pt-4 lg:pt-0">
-                    {camp.payment_proof_url && (
+                    {camp.payment_proof_url && assetField(camp.payment_proof_url) === "receipt" && (
                       <a
                         href={camp.payment_proof_url}
                         target="_blank"

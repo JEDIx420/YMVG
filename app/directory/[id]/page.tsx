@@ -87,6 +87,7 @@ export default function BusinessSpotlightPage({ params }: PageProps) {
       <section className="relative h-64 md:h-96 bg-blue-950 overflow-hidden">
         {b.primary_image_url ? (
           <Image 
+            unoptimized={b.primary_image_url.startsWith("/api/swir-files/")}
             src={b.primary_image_url}
             alt={b.brand_name || "Business"}
             fill
@@ -154,6 +155,7 @@ export default function BusinessSpotlightPage({ params }: PageProps) {
                   <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   <div className="relative w-full h-full rounded-2xl overflow-hidden bg-white p-2">
                     <Image 
+                      unoptimized={b.logo_url.startsWith("/api/swir-files/")}
                       src={b.logo_url} 
                       alt={b.brand_name || "Logo"} 
                       fill 
