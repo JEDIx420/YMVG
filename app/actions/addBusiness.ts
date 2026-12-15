@@ -6,6 +6,7 @@ import { z } from "zod";
 
 // Strict validation schema rejecting unknown fields
 const businessInputSchema = z.object({
+  publish: z.literal(true),
   brand_name: z.string().min(2, "Brand name is required").max(100),
   category: z.string().min(2, "Category is required").max(50),
   description: z.string().min(10, "Description must be at least 10 characters").max(2000),

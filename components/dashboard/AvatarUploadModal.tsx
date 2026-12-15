@@ -68,6 +68,7 @@ export default function AvatarUploadModal({
       return;
     }
 
+    if (!window.confirm("Publish this photo? Anyone with its link can view it.")) return;
     setIsUploading(true);
     setError(null);
 
@@ -75,12 +76,12 @@ export default function AvatarUploadModal({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Authentication required. Please log in again.");
 
-      const fileExt = selectedFile.name.split(".").pop() || "jpg";
-      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
+      const fileExt = selectedFile.type === "image/png" ? "png" : selectedFile.type === "image/webp" ? "webp" : "jpg";
+      const fileName = `${user.id}/avatar-${crypto.randomUUID()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(fileName, selectedFile, { upsert: true });
+        .upload(fileName, selectedFile, { upsert: false, cacheControl: "0" });
 
       if (uploadError) {
         throw new Error("Failed to upload image: " + uploadError.message);
@@ -90,11 +91,21 @@ export default function AvatarUploadModal({
         .from("avatars")
         .getPublicUrl(fileName);
 
-      const res = await updateProfileAvatar(publicUrl);
+      const res = await updateProfileAvatar(publicUrl, true);
       if (!res.success) {
+        if (res.discardUpload) {
+          const cleanup = await supabase.storage.from("avatars").remove([fileName]);
+          if (cleanup.error) throw new Error("Could not remove this upload. Please contact the regional office.");
+        }
         throw new Error(res.error || "Failed to update profile image in database.");
       }
 
+      if (res.warning) {
+        setError(res.warning);
+        setIsUploading(false);
+        router.refresh();
+        return;
+      }
       setSuccess(true);
       setTimeout(() => {
         setIsUploading(false);
@@ -146,7 +157,7 @@ export default function AvatarUploadModal({
             Upload Your Profile Photo
           </h3>
           <p className="text-xs text-slate-500 font-normal">
-            Choose a clear, front-facing portrait so fellow Y&apos;s Men members can easily recognize you.
+            A photo is optional. Anyone with its public link can view it. Choose only a portrait you agree to publish.
           </p>
         </div>
 

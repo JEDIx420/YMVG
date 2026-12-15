@@ -14,7 +14,7 @@ export default async function OnboardingServerPage() {
   // Fetch the logged-in user's profile record to extract personal and YMI club details
   const { data: profile } = await supabase
     .from('profiles')
-    .select('email, phone, club_id, ym_region, ym_club, ym_district, ym_zone, full_name, imis_id')
+    .select('club_id, ym_region, ym_club, ym_district, ym_zone, full_name')
     .eq('user_id', user.id)
     .single();
 

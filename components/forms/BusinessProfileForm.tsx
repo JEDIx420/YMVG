@@ -9,7 +9,7 @@ import { createClient } from "@/utils/supabase/client";
 import { addBusiness } from "@/app/actions/addBusiness";
 import { updateBusiness } from "@/app/actions/updateBusiness";
 import { Business, Profile } from "@/types/database.types";
-import { sanitizePhoneInput } from "@/lib/profileCompleteness";
+import Link from "next/link";
 import { 
   Loader2, 
   Upload, 
@@ -60,6 +60,7 @@ interface BusinessProfileFormProps {
 export default function BusinessProfileForm({ mode, initialData }: BusinessProfileFormProps) {
   const init = (initialData || {}) as Partial<Business & Profile>;
   const router = useRouter();
+  const [approved, setApproved] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState<{ [key: string]: boolean }>({});
   const [status, setStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -80,8 +81,8 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
       category: init.category || "",
       tagline: init.tagline || "",
       description: init.description || "",
-      contact_email: init.contact_email || init.email || "",
-      contact_phone: init.contact_phone || sanitizePhoneInput(init.phone),
+      contact_email: init.contact_email || "",
+      contact_phone: init.contact_phone || "",
       website_url: init.website_url || "",
       address: init.address || "",
       city: init.city || "",
@@ -101,6 +102,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
       return;
     }
 
+    if (!window.confirm("Anyone with this public file link can access the upload, even before the listing is saved. Confirm that you have permission to publish it.")) return;
     setIsUploading(prev => ({ ...prev, [field]: true }));
     
     try {
@@ -152,6 +154,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
         .filter(s => s.length > 0);
 
       const cleanPayload = {
+        publish: approved,
         brand_name: data.brand_name,
         category: data.category,
         tagline: data.tagline || null,
@@ -291,7 +294,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-sm font-bold text-blue-950">Contact Email *</label>
+                <label className="text-sm font-bold text-blue-950">Public business email *</label>
                 <input 
                   {...register("contact_email")}
                   type="email"
@@ -301,7 +304,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-blue-950">Contact Phone</label>
+                <label className="text-sm font-bold text-blue-950">Public business phone (optional)</label>
                 <input 
                   {...register("contact_phone")}
                   className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all text-slate-900"
@@ -494,11 +497,21 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
             </div>
           </section>
 
+          <section className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-blue-950">
+            <h2 className="text-lg font-bold">Review what everyone can see</h2>
+            <p>Your name, club affiliation, business information, business email and any phone, address or files you include will be public. Leave optional fields blank to keep them private. Remove personal contact details before saving.</p>
+            <label className="flex items-start gap-3 font-semibold">
+              <input type="checkbox" required checked={approved} onChange={e => setApproved(e.target.checked)} className="mt-1 size-5 shrink-0" />
+              I am authorised to publish these details and agree to their public display.
+            </label>
+            <Link target="_blank" className="underline" href="/privacy#requests">Corrections and withdrawal</Link>
+          </section>
+
           {/* Fixed Submit Footer */}
           <div className="pt-8 sticky bottom-0 bg-white/80 backdrop-blur-md p-4 rounded-t-3xl border-t border-slate-100 flex justify-end shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)]">
             <button 
               type="submit" 
-              disabled={isSubmitting || Object.values(isUploading).some(v => v)}
+              disabled={!approved || isSubmitting || Object.values(isUploading).some(v => v)}
               className="px-12 py-4 bg-blue-950 hover:bg-black text-white rounded-full font-bold transition-all shadow-xl hover:shadow-black/20 flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
@@ -507,7 +520,7 @@ export default function BusinessProfileForm({ mode, initialData }: BusinessProfi
                   {mode === 'create' ? 'Creating Profile...' : 'Saving Changes...'}
                 </>
               ) : (
-                mode === 'create' ? "Create Business Profile" : "Save Changes"
+                mode === 'create' ? "Publish business profile" : "Publish changes"
               )}
             </button>
           </div>

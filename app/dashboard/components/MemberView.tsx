@@ -47,7 +47,7 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
-      const link = `${window.location.origin}/directory?ref=${profile.id}`;
+      const link = `${window.location.origin}/directory`;
       navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -271,20 +271,20 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
           <div className="space-y-6">
             <h3 className="text-lg font-black text-blue-950 uppercase tracking-tight flex items-center gap-2 border-b border-slate-100 pb-3">
               <Share2 className="w-4 h-4 text-red-600" />
-              <span>Referral Network Hub</span>
+              <span>Share the directory</span>
             </h3>
 
             <p className="text-slate-500 font-light text-sm leading-relaxed">
-              Earn rewards and help grow the SWIR community by sharing the directory with other businesses. Copy your unique link below to start referring and track your points dynamically.
+              Share this public directory link without identifying your account. Past referral counts are shown for reference.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {/* Unique Link Input Card */}
               <div className="space-y-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Your Personal Referral Link</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Public link</label>
                 <div className="flex gap-2">
                   <div className="flex-1 bg-slate-50 border border-slate-200/60 rounded-xl px-4 py-2.5 text-xs text-slate-500 truncate select-all font-mono leading-relaxed">
-                    {typeof window !== "undefined" ? `${window.location.origin}/directory?ref=${profile.id}` : `.../directory?ref=${profile.id}`}
+                    {typeof window !== "undefined" ? `${window.location.origin}/directory` : `.../directory`}
                   </div>
                   <button
                     onClick={handleCopyLink}
@@ -302,7 +302,7 @@ export default function MemberView({ profile, referralCount }: MemberViewProps) 
                   <Award className="w-6 h-6 animate-pulse" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Verified Referrals</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Past referrals</p>
                   <p className="text-2xl font-black text-blue-950 mt-1 leading-none">{referralCount}</p>
                 </div>
               </div>

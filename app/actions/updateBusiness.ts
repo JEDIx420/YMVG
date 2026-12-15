@@ -6,6 +6,7 @@ import { z } from "zod";
 
 // Strict validation schema rejecting unknown fields
 const businessUpdateSchema = z.object({
+  publish: z.literal(true),
   brand_name: z.string().min(2, "Brand name is required").max(100),
   category: z.string().min(2, "Category is required").max(50),
   description: z.string().min(10, "Description must be at least 10 characters").max(2000),
@@ -33,7 +34,8 @@ export async function updateBusiness(businessId: string, rawPayload: unknown) {
       const validatedId = z.string().uuid("Invalid business ID format.").parse(businessId);
 
       // 2. Validate payload and reject unknown keys
-      const validated = businessUpdateSchema.parse(rawPayload);
+      const { publish, ...validated } = businessUpdateSchema.parse(rawPayload);
+      if (!publish) return { error: "Confirm publication before saving." };
 
       // 3. Fetch the target listing owner details
       const { data: existing, error: fetchError } = await supabase

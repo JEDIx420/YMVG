@@ -51,12 +51,7 @@ export default function SignupForm({ clubs }: SignupFormProps) {
           phone: form.get("phone"),
           club_id: clubId,
           member_imis_id: form.get("member_imis_id") || undefined,
-          address: form.get("address") || undefined,
-          city: form.get("city") || undefined,
-          state: form.get("state") || undefined,
-          country: form.get("country") || undefined,
-          education: form.get("education") || undefined,
-          job_title: form.get("job_title") || undefined,
+          permission: form.get("permission") === "on",
         });
 
         if (result.success) {
@@ -97,17 +92,16 @@ export default function SignupForm({ clubs }: SignupFormProps) {
           {fieldErrors.club_id?.[0] && <p className="mt-1 text-xs font-semibold text-rose-600">Select a club from the list.</p>}
         </div>
 
-        <div className="sm:col-span-2">
-          <label htmlFor="address" className="mb-2 block text-sm font-bold text-blue-950">Address</label>
-          <textarea id="address" name="address" rows={2} className={inputClass} />
-        </div>
-        <Field label="City" name="city" />
-        <Field label="State" name="state" />
-        <Field label="Country" name="country" defaultValue="India" />
-        <Field label="Education" name="education" />
-        <div className="sm:col-span-2">
-          <Field label="Job title" name="job_title" />
-        </div>
+      </div>
+
+      <div className="mt-6 space-y-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+        <p>SWIR uses your details to check the club roster, review your application and contact you about access. Your member ID is optional. A public listing and newsletters are separate choices.</p>
+        <p><Link className="text-blue-800 underline" href="/privacy" target="_blank">Privacy policy and withdrawal</Link> · <Link className="text-blue-800 underline" href="/terms" target="_blank">Terms of service</Link></p>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="permission" required className="mt-1 size-4 shrink-0" />
+          I agree to the use of my details for this membership request.
+        </label>
+        {fieldErrors.permission && <p role="alert" className="text-red-700">Please confirm permission to process your membership request.</p>}
       </div>
 
       <div className="mt-8 flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">

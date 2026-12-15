@@ -77,7 +77,7 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
     try {
       const res = await updateProfileAvatar(null);
       if (res.success) {
-        setStatus({ type: "success", message: "Profile photo removed." });
+        setStatus(res.warning ? { type: "error", message: res.warning } : { type: "success", message: "Profile photo removed." });
         router.refresh();
       } else {
         setStatus({ type: "error", message: res.error || "Failed to remove photo." });
@@ -208,7 +208,7 @@ export default function PersonalProfileForm({ profile, clubs, linkedBusinesses }
                 <p className="text-xs text-slate-500 max-w-sm">
                   {profile.avatar_url 
                     ? "Visible across the SWIR directory and your member profile." 
-                    : "Add a photo so fellow members and patrons can recognize you."}
+                    : "Optional. Anyone with the image link can view a published photo."}
                 </p>
               </div>
             </div>

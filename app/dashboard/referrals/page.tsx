@@ -39,13 +39,13 @@ export default async function ReferralsPage() {
             Referral Hub
           </h1>
           <p className="text-slate-500 font-light text-base">
-            Track your contribution to the regional ecosystem and view real-time traffic statistics from your custom sharing link.
+            Share the public directory and view past referrals.
           </p>
         </div>
       </div>
 
       {/* Referrals Client */}
-      <ReferralsClient profileId={profile.id} referralCount={referralCount || 0} />
+      <ReferralsClient referralCount={referralCount || 0} />
     </div>
   );
 }

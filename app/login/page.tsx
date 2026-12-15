@@ -211,6 +211,7 @@ export default function LoginPage() {
             Sign in with Google
           </button>
 
+          <p className="mt-4 text-sm text-slate-600">Supabase uses session cookies to keep you signed in. <Link className="underline" href="/privacy">Privacy policy</Link> · <Link className="underline" href="/terms">Terms of service</Link></p>
           <div className="mt-8 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2">
             <Link href="/signup" className="flex items-center justify-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700 transition hover:bg-red-100">
               <UserPlus className="h-4 w-4" /> Register

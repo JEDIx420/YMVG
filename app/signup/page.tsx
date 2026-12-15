@@ -19,7 +19,7 @@ export default async function SignupPage() {
         <div className="mb-8 text-center">
           <p className="text-xs font-black uppercase tracking-[0.28em] text-red-600">Y&apos;s Men International SWIR</p>
           <h1 className="mt-3 text-4xl font-black tracking-tight text-blue-950 sm:text-5xl">Member access starts here.</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">Submit your details for review. Approval activates a standard member account; business registration remains optional.</p>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">Submit your details for review. Approval activates a standard member account. Business registration remains optional.</p>
         </div>
 
         {error ? (

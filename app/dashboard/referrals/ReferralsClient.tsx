@@ -5,16 +5,15 @@ import { Share2, Check, Award, Compass } from "lucide-react";
 import Link from "next/link";
 
 interface ReferralsClientProps {
-  profileId: string;
   referralCount: number;
 }
 
-export default function ReferralsClient({ profileId, referralCount }: ReferralsClientProps) {
+export default function ReferralsClient({ referralCount }: ReferralsClientProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
-      const link = `${window.location.origin}/directory?ref=${profileId}`;
+      const link = `${window.location.origin}/directory`;
       navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -26,20 +25,20 @@ export default function ReferralsClient({ profileId, referralCount }: ReferralsC
       <div className="space-y-4 max-w-2xl">
         <h3 className="text-xl font-black text-blue-950 uppercase tracking-tight flex items-center gap-2">
           <Share2 className="w-5 h-5 text-red-600" />
-          <span>Referral Network Hub</span>
+          <span>Share the directory</span>
         </h3>
         <p className="text-slate-500 font-light text-sm leading-relaxed">
-          Earn recognition and support the SWIR community by sharing the directory with other businesses. When people view business listings using your unique referral link, your score increases dynamically.
+          Share this public directory link without identifying your account. Past referral counts are shown for reference.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
         {/* Referral link copy */}
         <div className="space-y-3">
-          <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Your Personal Referral Link</label>
+          <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Public link</label>
           <div className="flex gap-3">
             <div className="flex-1 bg-slate-50 border border-slate-200/60 rounded-2xl px-4 py-3 text-xs text-slate-600 truncate select-all font-mono leading-relaxed flex items-center">
-              {typeof window !== "undefined" ? `${window.location.origin}/directory?ref=${profileId}` : `.../directory?ref=${profileId}`}
+              {typeof window !== "undefined" ? `${window.location.origin}/directory` : `.../directory`}
             </div>
             <button
               onClick={handleCopyLink}
@@ -57,7 +56,7 @@ export default function ReferralsClient({ profileId, referralCount }: ReferralsC
             <Award className="w-7 h-7 animate-pulse" />
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider leading-none">Verified Referrals</p>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider leading-none">Past referrals</p>
             <p className="text-3xl font-black text-blue-950 mt-2 leading-none">{referralCount}</p>
           </div>
         </div>

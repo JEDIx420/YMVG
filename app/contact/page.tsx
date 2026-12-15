@@ -1,4 +1,6 @@
 import React from "react";
+import Link from "next/link";
+import { REGION_EMAIL, PRIVACY_REQUEST } from "@/lib/privacy";
 import { Mail, Phone, MapPin, Globe, Send, ShieldCheck, Clock } from "lucide-react";
 
 export const metadata = {
@@ -119,80 +121,20 @@ export default function ContactPage() {
               </div>
             </div>
 
-            {/* Premium Contact Form */}
-            <div className="lg:col-span-2 bg-white rounded-2xl p-8 sm:p-10 shadow-sm border border-gray-100">
-              <h2 className="text-2xl font-bold text-blue-950 mb-6">Send Us a Message</h2>
-              <form className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div>
-                    <label htmlFor="first-name" className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                    <input
-                      type="text"
-                      id="first-name"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
-                      placeholder="John"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="last-name" className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                    <input
-                      type="text"
-                      id="last-name"
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
-                      placeholder="Doe"
-                      required
-                    />
-                  </div>
+            <section className="lg:col-span-2 self-start rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10">
+              <h2 className="text-2xl font-bold text-blue-950">Write to the regional office</h2>
+              <p className="my-4 text-slate-700">For membership support or a general enquiry, email {REGION_EMAIL}. Include your club if relevant.</p>
+              <a className="inline-flex items-center gap-2 rounded-xl bg-blue-950 px-5 py-3 font-bold text-white hover:bg-blue-800" href={`mailto:${REGION_EMAIL}`}><Send size={18} /> Compose email</a>
+              <div className="mt-8 border-t border-slate-200 pt-7">
+                <h3 className="flex items-center gap-2 text-xl font-bold text-blue-950"><ShieldCheck /> Privacy and corrections</h3>
+                <p className="my-4 text-slate-700">Request a copy, correction or removal of your details, withdraw permission or raise a grievance. Include the relevant page link. Leave out passwords and identity documents.</p>
+                <div className="flex flex-wrap gap-5 font-bold text-blue-800 underline">
+                  <a href={PRIVACY_REQUEST}>Email a privacy request</a>
+                  <Link href="/privacy">Read the privacy policy</Link>
                 </div>
-
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    id="email"
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
-                    placeholder="john@example.com"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
-                  <input
-                    type="text"
-                    id="subject"
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
-                    placeholder="Membership Inquiry / Club Question"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">Message</label>
-                  <textarea
-                    id="message"
-                    rows={5}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
-                    placeholder="Write your message here..."
-                    required
-                  ></textarea>
-                </div>
-
-                <div className="flex items-center space-x-2 text-xs text-gray-500 pb-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Your privacy is protected. We will never share your personal information.</span>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-xl text-white bg-blue-950 hover:bg-black font-bold transition-all shadow-md active:scale-95 text-center uppercase tracking-wide gap-2"
-                >
-                  <Send className="w-4 h-4" />
-                  Send Message
-                </button>
-              </form>
-            </div>
+              </div>
+              <p className="mt-6 text-sm text-slate-600">These links open your email app. Review and send your message there, or use the postal address on this page.</p>
+            </section>
           </div>
         </div>
       </div>

@@ -4,6 +4,7 @@ const optionalTrimmed = (max: number) =>
   z.string().trim().max(max).optional().transform((value) => value || null);
 
 export const registrationRequestSchema = z.object({
+  permission: z.literal(true),
   full_name: z.string().trim().min(2).max(150),
   email: z.string().trim().toLowerCase().email().max(320),
   phone: z.string().trim().min(5).max(30),

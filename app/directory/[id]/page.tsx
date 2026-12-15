@@ -8,7 +8,6 @@ import Image from "next/image";
 import { User, MapPin, Mail, Phone, ArrowLeft, Tag, Info, Gift, Shield, Share2, Check } from "lucide-react";
 import { Business } from "@/types/database.types";
 import { motion, AnimatePresence } from "framer-motion";
-import { logAnalyticsEvent } from "@/app/actions/logAnalyticsEvent";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -26,7 +25,6 @@ export default function BusinessSpotlightPage({ params }: PageProps) {
   const id = resolvedParams.id;
   const [business, setBusiness] = useState<Business | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentUserProfileId, setCurrentUserProfileId] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
 
   // Fetch business details
@@ -72,42 +70,6 @@ export default function BusinessSpotlightPage({ params }: PageProps) {
     }
     fetchBusiness();
   }, [id]);
-
-  // Fetch current user's profile ID for generating referral links
-  useEffect(() => {
-    async function fetchUserProfile() {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-        if (!error && data) {
-          setCurrentUserProfileId(data.id);
-        }
-      }
-    }
-    fetchUserProfile();
-  }, []);
-
-  // Fire-and-forget background analytics log
-  useEffect(() => {
-    if (!business) return;
-
-    const logEvent = async () => {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const refId = params.get("ref");
-        await logAnalyticsEvent(business.id, refId);
-      } catch (err) {
-        console.error("Failed to log background analytics event:", err);
-      }
-    };
-    logEvent();
-  }, [business?.id]);
-
 
   if (isLoading) {
     return <div className="min-h-screen bg-slate-50 flex items-center justify-center font-bold text-slate-400 uppercase tracking-widest">Loading Spotlight...</div>;
@@ -380,10 +342,10 @@ export default function BusinessSpotlightPage({ params }: PageProps) {
                     </a>
                   )}
 
-                  {/* Share Business / Unique Referral Link Button */}
+                  {/* Share the public listing URL */}
                   <button
                     onClick={() => {
-                      const shareUrl = `${window.location.origin}/directory/${b.id}${currentUserProfileId ? `?ref=${currentUserProfileId}` : ""}`;
+                      const shareUrl = `${window.location.origin}/directory/${b.id}`;
                       navigator.clipboard.writeText(shareUrl);
                       setShareCopied(true);
                       setTimeout(() => setShareCopied(false), 2000);
@@ -398,7 +360,7 @@ export default function BusinessSpotlightPage({ params }: PageProps) {
                     ) : (
                       <>
                         <Share2 className="w-5 h-5" />
-                        <span>Share Business {currentUserProfileId && "(& Refer)"}</span>
+                        <span>Share Business</span>
                       </>
                     )}
                   </button>

@@ -1,3 +1,5 @@
+import NewsletterChoice from "@/components/forms/NewsletterChoice";
+import { hasNewsletterPermission } from "@/lib/privacy";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/app/actions/profiles";
 import { createClient } from "@/utils/supabase/server";
@@ -19,12 +21,13 @@ export default async function ProfileDashboardPage() {
 
   // Fetch linked enterprises from public.businesses where owner_profile_id = profile.id or owner_email = profile.email
   const supabase = await createClient();
-  const [businessesResult, clubsResult] = await Promise.all([
+  const [businessesResult, clubsResult, identity] = await Promise.all([
     supabase
       .from("businesses")
       .select("id, brand_name, category, logo_url, sponsorship_tier")
       .or(`owner_profile_id.eq.${profile.id},owner_email.eq.${profile.email}`),
     supabase.rpc("list_selectable_swir_clubs"),
+    supabase.auth.getUser(),
   ]);
 
   const { data: linkedBusinesses, error } = businessesResult;
@@ -54,6 +57,7 @@ export default async function ProfileDashboardPage() {
       </div>
 
       {/* Profile Form Card */}
+      <NewsletterChoice initial={hasNewsletterPermission(profile.newsletter_subscribed, identity.data.user?.user_metadata?.swir_newsletter)} />
       <PersonalProfileForm
         profile={profile}
         clubs={(clubsResult.data || []) as SwirClub[]}

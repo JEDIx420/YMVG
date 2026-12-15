@@ -141,10 +141,10 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500">
-          <p>© {currentYear} Y's Men International - South West India Region. All rights reserved.</p>
+          <p>© {currentYear} Y&apos;s Men International - South West India Region. All rights reserved.</p>
           <div className="mt-4 md:mt-0 flex space-x-6">
-            <span className="hover:text-gray-400 transition-colors cursor-pointer">Privacy Policy</span>
-            <span className="hover:text-gray-400 transition-colors cursor-pointer">Terms of Service</span>
+            <Link href="/privacy" className="text-gray-300 hover:text-white hover:underline">Privacy policy</Link>
+            <Link href="/terms" className="text-gray-300 hover:text-white hover:underline">Terms of service</Link>
           </div>
         </div>
       </div>

@@ -95,6 +95,12 @@ async function getSentCountTodayUtc(): Promise<{ count: number; tableMissing: bo
   }
 }
 
+// Daily delivery limits need a status and time, never the recipient or original HTML.
+const deliveryReceipt = {
+  to_email: "", from_email: "", reply_to: null, bcc_email: null,
+  subject: "", html: "", last_error: null,
+};
+
 export async function sendOrQueueEmail(options: SendOrQueueOptions): Promise<SendOrQueueResult> {
   const { from: defaultFrom, replyTo: defaultReplyTo } = getEmailSenderConfig();
   const toList = Array.isArray(options.to) ? options.to : [options.to];
@@ -164,7 +170,7 @@ export async function sendOrQueueEmail(options: SendOrQueueOptions): Promise<Sen
             status: "queued",
             attempts: 1,
             scheduled_for: scheduledFor,
-            last_error: error.message || "Resend quota limit reached",
+            last_error: "Delivery deferred",
           })
           .select("id")
           .single();
@@ -172,18 +178,13 @@ export async function sendOrQueueEmail(options: SendOrQueueOptions): Promise<Sen
         return { success: true, status: "queued", id: queuedRow?.id };
       }
 
-      console.error("Resend send error:", error);
+      console.error("Resend delivery failed.");
       return { success: false, status: "failed", error: error.message };
     }
 
     if (supabase) {
       await supabase.from("email_queue").insert({
-        to_email: toEmail,
-        from_email: fromEmail,
-        reply_to: replyTo,
-        bcc_email: bccEmail,
-        subject: options.subject,
-        html: options.html,
+        ...deliveryReceipt,
         email_type: emailType,
         status: "sent",
         attempts: 1,
@@ -209,7 +210,7 @@ export async function sendOrQueueEmail(options: SendOrQueueOptions): Promise<Sen
           status: "queued",
           attempts: 1,
           scheduled_for: scheduledFor,
-          last_error: err instanceof Error ? err.message : "Resend quota limit reached",
+          last_error: "Delivery deferred",
         })
         .select("id")
         .single();
@@ -308,22 +309,22 @@ export async function drainEmailQueue(): Promise<{
             .from("email_queue")
             .update({
               scheduled_for: nextUtcResetIso(),
-              last_error: error.message || "Daily quota hit during drain",
+              last_error: "Delivery deferred",
             })
             .in("id", chunkIds);
           requeued += chunk.length;
           break;
         }
 
-        const errMsg = error.message || "Batch send failed";
         for (const row of chunk) {
           const nextAttempts = (row.attempts || 0) + 1;
           await supabase
             .from("email_queue")
             .update({
               status: nextAttempts >= 3 ? "failed" : "queued",
+              ...(nextAttempts >= 3 ? deliveryReceipt : {}),
               attempts: nextAttempts,
-              last_error: errMsg,
+              last_error: "Delivery unsuccessful",
             })
             .eq("id", row.id);
           if (nextAttempts >= 3) failed += 1;
@@ -353,7 +354,7 @@ export async function drainEmailQueue(): Promise<{
             .from("email_queue")
             .update({
               scheduled_for: nextUtcResetIso(),
-              last_error: rowErr,
+              last_error: "Delivery unsuccessful",
             })
             .eq("id", row.id);
           requeued += 1;
@@ -363,8 +364,9 @@ export async function drainEmailQueue(): Promise<{
             .from("email_queue")
             .update({
               status: nextAttempts >= 3 ? "failed" : "queued",
+              ...(nextAttempts >= 3 ? deliveryReceipt : {}),
               attempts: nextAttempts,
-              last_error: rowErr,
+              last_error: "Delivery unsuccessful",
             })
             .eq("id", row.id);
           if (nextAttempts >= 3) failed += 1;
@@ -381,6 +383,7 @@ export async function drainEmailQueue(): Promise<{
         await supabase
           .from("email_queue")
           .update({
+            ...deliveryReceipt,
             status: "sent",
             sent_at: sentAt,
             last_error: null,
@@ -399,22 +402,22 @@ export async function drainEmailQueue(): Promise<{
           .from("email_queue")
           .update({
             scheduled_for: nextUtcResetIso(),
-            last_error: err instanceof Error ? err.message : "Daily quota hit during drain",
+            last_error: "Delivery deferred",
           })
           .in("id", chunkIds);
         requeued += chunk.length;
         break;
       }
 
-      const errMsg = err instanceof Error ? err.message : "Unexpected drain error";
       for (const row of chunk) {
         const nextAttempts = (row.attempts || 0) + 1;
         await supabase
           .from("email_queue")
           .update({
             status: nextAttempts >= 3 ? "failed" : "queued",
+            ...(nextAttempts >= 3 ? deliveryReceipt : {}),
             attempts: nextAttempts,
-            last_error: errMsg,
+            last_error: "Delivery unsuccessful",
           })
           .eq("id", row.id);
         if (nextAttempts >= 3) failed += 1;

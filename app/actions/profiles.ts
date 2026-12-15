@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withAuthAction } from "@/utils/supabase/db-helper";
 
+import { avatarPath } from "@/lib/avatar-path";
 import { isMissingPhone } from "@/lib/profileCompleteness";
 
 // Define strict validation schema for profile onboarding/editing
@@ -37,6 +38,7 @@ export type Profile = {
   education?: string | null;
   job_title?: string | null;
   avatar_url?: string | null;
+  newsletter_subscribed?: boolean;
   account_approved_at?: string | null;
 };
 
@@ -243,40 +245,42 @@ export async function assignUserRole(rawPayload: unknown): Promise<{ success: bo
   }, { success: false, error: "Authentication failed." });
 }
 
-const avatarUpdateSchema = z.object({
-  avatar_url: z.string().url("Invalid avatar image URL").nullable(),
-});
+type AvatarResult = { success: boolean; error?: string; warning?: string; discardUpload?: boolean };
 
-/**
- * Updates the user's profile avatar photo URL.
- */
-export async function updateProfileAvatar(avatarUrl: string | null): Promise<{ success: boolean; error?: string }> {
-  return withAuthAction(async (supabase, user) => {
-    try {
-      const validated = avatarUpdateSchema.parse({ avatar_url: avatarUrl });
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          avatar_url: validated.avatar_url,
-        })
-        .eq("user_id", user.id);
-
-      if (error) {
-        console.error("Database error updating avatar:", error);
-        return { success: false, error: "Failed to update profile image." };
-      }
-
-      revalidatePath("/dashboard");
-      revalidatePath("/dashboard/profile");
-      return { success: true };
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        return { success: false, error: err.issues[0].message };
-      }
-      const errMsg = err instanceof Error ? err.message : "An unexpected error occurred.";
-      return { success: false, error: errMsg };
+export async function updateProfileAvatar(avatarUrl: string | null, publish = false): Promise<AvatarResult> {
+  return withAuthAction<AvatarResult>(async (supabase, user) => {
+    const next = avatarUrl === null ? null : avatarPath(avatarUrl, user.id);
+    if (avatarUrl !== null && (!publish || !next)) {
+      return { success: false, error: "Confirm the upload of your own photo." };
     }
+
+    const { data: profile, error: readError } = await supabase.from("profiles")
+      .select("avatar_url").eq("user_id", user.id).single();
+    if (readError || !profile) return { success: false, error: "Could not check your profile.", discardUpload: true };
+    const previous = profile.avatar_url;
+    if (previous === avatarUrl) return { success: true };
+
+    // Avoid retiring a file unless this change won the race with any other open tab.
+    const write = supabase.from("profiles").update({ avatar_url: avatarUrl }).eq("user_id", user.id);
+    const { data, error } = await (previous === null ? write.is("avatar_url", null) : write.eq("avatar_url", previous))
+      .select("id").maybeSingle();
+    if (error || !data) return { success: false, error: "Please reload and retry the change.", discardUpload: !error };
+
+    let warning: string | undefined;
+    if (previous) {
+      const oldPath = avatarPath(previous, user.id);
+      const issue = "Your profile changed, but removal of the old file is unconfirmed. Please contact the regional office.";
+      if (!oldPath) warning = issue;
+      else {
+        try {
+          const removal = await supabase.storage.from("avatars").remove([oldPath]);
+          if (removal.error || !removal.data?.length) warning = issue;
+        } catch { warning = issue; }
+      }
+    }
+
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/profile");
+    return { success: true, warning };
   }, { success: false, error: "Authentication failed. Please log in again." });
 }
-
